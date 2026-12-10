@@ -90,14 +90,21 @@ function teamStats(C, team) {
 }
 
 // ---------- Referee watch (every match) ----------
+// A referee's record across every competition in the tables, with a matching weighted league benchmark.
 function refAll(name) {
-  const out = { n: 0, yc: 0, rc: 0, fo: 0, fn: 0, comps: [] };
+  const out = { n: 0, yc: 0, rc: 0, fo: 0, fn: 0, g5: 0, yh: 0, ya: 0, y1: 0, t1: 0, last: [], comps: [], bYc: 0, bFo: 0, bFn: 0 };
   if (!CM.tables || !name) return out;
   for (const [code, C] of Object.entries(CM.tables.comps || {})) {
     const R = C.refs && (C.refs[name] || Object.entries(C.refs).find(([k]) => tName(k) === tName(name))?.[1]);
     if (!R || !R.n) continue;
-    out.n += R.n; out.yc += R.yc; out.rc += R.rc; out.fo += R.fo || 0; out.fn += R.fn || 0; out.comps.push(`${C.name} ${R.n}`);
+    for (const k of ["n", "yc", "rc", "fo", "fn", "g5", "yh", "ya", "y1", "t1"]) out[k] += R[k] || 0;
+    out.last.push(...(R.last || []));
+    out.comps.push(`${C.name} ${R.n}`);
+    if (C.games) { out.bYc += (C.yc / C.games) * R.n; if (C.fn) { out.bFo += (C.fo / C.fn) * (R.fn || 0); out.bFn += R.fn || 0; } }
   }
+  out.last.sort((a, b) => String(b[0]).localeCompare(String(a[0])));
+  out.last = out.last.slice(0, 10);
+  out.ycpg = out.n ? out.yc / out.n : null;
   return out;
 }
 function rwBar(v, avg, unit, label) {
@@ -110,11 +117,15 @@ function refWatchHtml(code, name) {
   const head = (sub) => `<div class="rw-h"><span class="rw-ic">🟨</span><div><b>Referee watch${name ? ` · ${esc(name)}` : ""}</b><span>${sub}</span></div></div>`;
   if (!name) return `<div class="card rw">${head("Referee not announced yet — shows here automatically once appointed.")}</div>`;
   if (!CM.tables) return `<div class="card rw">${head("Referee tables are loading from the morning research run.")}</div>`;
-  const C = compTable(code), R = refStats(C, name), all = refAll(name);
-  if (!R || !R.n) return `<div class="card rw">${head(`No ${C ? esc(C.name) : "competition"} games in the tables yet.${all.n ? ` All competitions: ${all.n} games, ${(all.yc / all.n).toFixed(1)} YC/match.` : ""}`)}</div>`;
-  const fpm = R.fn ? R.fo / R.fn : null, lgF = C.fn ? C.fo / C.fn : null;
-  let h = `<div class="card rw">${head(`${esc(C.name)} ${esc(C.season || "")} · ${R.n} game${R.n === 1 ? "" : "s"}${R.n < CM_MIN_N ? " · small sample" : ""}`)}
-    <div class="rw-grid">${rwBar(R.ycpg, C.ycpg, "", "Yellow cards")}${rwBar(fpm, lgF, "", "Fouls")}</div>
+  let C = compTable(code), R = refStats(C, name);
+  const all = refAll(name);
+  let sub, lgY, lgF;
+  if (R && R.n) { sub = `${esc(C.name)} ${esc(C.season || "")} · ${R.n} game${R.n === 1 ? "" : "s"}${R.n < CM_MIN_N ? " · small sample" : ""}`; lgY = C.ycpg; lgF = C.fn ? C.fo / C.fn : null; }
+  else if (all.n) { R = all; sub = `No ${C ? esc(C.name) : "games in this competition"} yet — his record in ${esc(all.comps.join(", "))}${all.n < CM_MIN_N ? " · small sample" : ""}`; lgY = all.bYc / all.n; lgF = all.bFn ? all.bFo / all.bFn : null; }
+  else return `<div class="card rw">${head(`No games for ${esc(name)} in the tables yet (they cover this season's league, European and Brasileirão games).`)}</div>`;
+  const fpm = R.fn ? R.fo / R.fn : null;
+  let h = `<div class="card rw">${head(sub)}
+    <div class="rw-grid">${rwBar(R.ycpg, lgY, "", "Yellow cards")}${rwBar(fpm, lgF, "", "Fouls")}</div>
     <div class="rw-stats">
       <div><b>${(R.rc / R.n).toFixed(2)}</b><span>reds / match</span></div>
       <div><b>${R.n ? Math.round((100 * (R.g5 || 0)) / R.n) : 0}%</b><span>games 5+ yellows</span></div>
@@ -122,7 +133,7 @@ function refWatchHtml(code, name) {
       <div><b>${R.t1 ? Math.round((100 * R.y1) / R.t1) + "%" : "–"}</b><span>yellows in 1st half</span></div>
       <div><b>${fpm && R.ycpg ? (fpm / R.ycpg).toFixed(1) : "–"}</b><span>fouls per yellow</span></div>
       <div><b>${all.n}</b><span>games, all comps</span></div></div>`;
-  if (all.comps.length > 1) h += `<div class="dim small rw-all">All competitions: ${(all.yc / all.n).toFixed(2)} YC/match · ${esc(all.comps.join(" · "))}</div>`;
+  if (R !== all && all.comps.length > 1) h += `<div class="dim small rw-all">All competitions: ${(all.yc / all.n).toFixed(2)} YC/match · ${esc(all.comps.join(" · "))}</div>`;
   if (R.last && R.last.length) h += `<details class="cm-last"><summary>Last ${R.last.length} games</summary>${R.last.map((g) => `<div><span>${esc(g[0])}</span><span>${esc(g[1])} v ${esc(g[2])}</span><b>${g[3]} YC${g[4] !== undefined && g[4] !== null ? ` · ${g[4]} F` : ""}</b></div>`).join("")}</details>`;
   return h + `</div>`;
 }
@@ -253,7 +264,13 @@ function cmEval(p, X) {
   if (X.tri.R && X.tri.R.n >= 3 && X.tri.C) {
     const r = X.tri.R.ycpg / X.tri.C.ycpg;
     set("E", gradeFrom(r, REF_CUTS), `${X.referee}: ${f2(X.tri.R.ycpg)} YC/game (n ${X.tri.R.n}) v competition ${f2(X.tri.C.ycpg)} — ${r.toFixed(2)}×.${X.tri.R.n < CM_MIN_N ? " Small sample." : ""}`);
-  } else set("E", "U", X.referee ? "Referee's record not available yet." : "Referee not appointed yet.");
+  } else {
+    const all = refAll(X.referee);
+    if (X.referee && all.n >= 3 && all.bYc) {
+      const r = all.ycpg / (all.bYc / all.n);
+      set("E", gradeFrom(r, REF_CUTS), `${X.referee} has no games in this competition yet — across ${all.comps.join(", ")}: ${f2(all.ycpg)} YC/game v ${f2(all.bYc / all.n)} for those leagues — ${r.toFixed(2)}×.${all.n < CM_MIN_N ? " Small sample." : ""}`);
+    } else set("E", "U", X.referee ? `${X.referee} has fewer than 3 games in the tables.` : "Referee not appointed yet.");
+  }
   // F history / behaviour — your judgement
   const fg = st.F && st.F[p.id];
   if (fg !== undefined && fg !== "") set("F", +fg, "Your grade.");
@@ -540,7 +557,8 @@ function renderCandidate(X, pid) {
   const back = `<a class="back" href="#/method/${X.comp}/${X.id}">${ICON.back} Method</a>`;
   if (!p) { app().innerHTML = back + `<div class="card empty"><h3>Player not found</h3><p>No stat lines for this player in this season's games.</p></div>`; return; }
   const st = fxState(X.id), e = cmEval(p, X), status = X.status(p), s = cmSettings();
-  const opp = X.oppPlayers(p.side).filter((o) => o.cg.length >= 3).sort((a, b) => (b.fw90 ?? -1) - (a.fw90 ?? -1));
+  const rank = (o) => { const t = cmStatus(X.id, o.side, o.id); return t.start === true ? 0 : t.start === null ? 1 : /Bench/.test(t.txt) ? 2 : 3; };
+  const opp = X.oppPlayers(p.side).filter((o) => o.cg.length >= 3 && rank(o) < 3).sort((a, b) => rank(a) - rank(b) || (b.fw90 ?? -1) - (a.fw90 ?? -1));
   const myOpps = (st.opps && st.opps[p.id]) || [];
   const W = { A: 25, B: 25, C: 20, D: 15, E: 10, F: 5 }, NAMES = { A: "Booking propensity", B: "Direct matchup", C: "Foul / disciplinary profile", D: "Tactical role / game script", E: "Referee environment", F: "Relevant history / behaviour" };
   let h = back + `<div class="card cm-p">${playerPhoto(p, p.team)}<div class="cm-who"><b>${esc(p.name)}</b><span>${esc(p.team.name)} · ${esc(p.role || (POS[p.pos] === "M" ? "Midfielder" : POS[p.pos] === "D" ? "Defender" : POS[p.pos] === "A" ? "Forward" : POS[p.pos] === "G" ? "Goalkeeper" : "Position from line-up not published yet"))}</span><span class="${status.confirmed && status.start ? "ok-t" : ""}">${esc(status.txt)}</span></div>
