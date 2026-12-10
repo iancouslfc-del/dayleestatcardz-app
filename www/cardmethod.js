@@ -349,7 +349,9 @@ async function cmWeather(fx, stadiumName) {
   }
   if (!geo) return { status: "UNAVAILABLE", reason: `Couldn't locate ${place || "the stadium"}.`, at: Date.now() };
   try {
-    const r = await window.Engine.fetchText(`https://api.open-meteo.com/v1/forecast?latitude=${geo.lat}&longitude=${geo.lon}&hourly=precipitation,snowfall,wind_gusts_10m,temperature_2m&timezone=UTC&forecast_days=16`);
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${geo.lat}&longitude=${geo.lon}&hourly=precipitation,snowfall,wind_gusts_10m,temperature_2m&timezone=UTC&forecast_days=16`;
+    let r = await window.Engine.fetchText(url);
+    if (r.status !== 200) { await new Promise((ok) => setTimeout(ok, 1500)); r = await window.Engine.fetchText(url); }
     if (r.status !== 200) throw new Error("weather service " + (r.status || r.error || "no response"));
     const h = JSON.parse(r.body).hourly, t0 = Math.floor(ko / 3600e3) * 3600e3;
     const idx = h.time.map((t, i) => [Date.parse(t + "Z"), i]).filter(([t]) => t >= t0 && t <= t0 + 2 * 3600e3).map(([, i]) => i);
@@ -382,7 +384,7 @@ function cmBuild(comp, id, A, slate, weather) {
 function cmAnalyse(X) {
   const evals = [];
   for (const side of ["home", "away"]) for (const p of X.players[side]) if (p.pos !== 0) evals.push({ p, e: cmEval(p, X), status: X.status(p) });
-  const short = evals.filter((x) => x.status.start !== false && x.p.cg.length >= 3 && x.e.coverage >= 60 && x.e.conf !== "LOW" && x.e.auto && x.e.auto[0] === "BET" && (x.e.score ?? 0) >= 50)
+  const short = evals.filter((x) => x.status.start !== false && x.p.cg.length >= 3 && x.e.coverage >= 60 && x.e.conf !== "LOW" && x.e.auto && x.e.auto[0] === "BET" && x.e.auto[2] <= 16 && (x.e.score ?? 0) >= 50)
     .sort((a, b) => b.e.points - a.e.points).slice(0, 4);
   return { evals, short };
 }
@@ -490,7 +492,7 @@ function renderMethod(X) {
       <span class="dim">${esc(checks[4][1])}. <a class="link" href="https://www.google.com/search?q=${q}">Sports Mole preview ↗</a> (optional extra)</span></div></div>`;
   // shortlist
   h += `<div class="section-title"><h2>Shortlist</h2><span class="aside">up to 4 · zero is a valid result</span></div>`;
-  if (!shortlist.length) h += `<div class="card note small"><b>No bet on this match.</b> No starter has enough evidence (coverage 60+, confidence MEDIUM+, score 50+) with a realistic back-at price. The full screen below shows why.</div>`;
+  if (!shortlist.length) h += `<div class="card note small"><b>No bet on this match.</b> No starter has enough evidence (coverage 60+, confidence MEDIUM+, score 50+) with a back-at price of 15/1 or shorter. The full screen below shows why.</div>`;
   shortlist.forEach((x, i) => { h += cmCandRow(X, x, i + 1); });
   // your names
   const picks = evals.filter((x) => st.picks && st.picks[x.p.id]);
