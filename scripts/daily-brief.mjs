@@ -71,7 +71,7 @@ const G = (expr) => vm.runInContext(expr, ctx);
 const api = G("api"), loadDetails = G("loadDetails"), buildTips = G("buildTips"), sideTotals = G("sideTotals");
 const plInit = G("plInit"), plLoad = G("plLoad"), plLineups = G("plLineups"), plIds = G("plIds"), buildPlayerProps = G("buildPlayerProps");
 const S = G("S"), PL = G("PL"), PROP_DEFS = G("PROP_DEFS"), COMPS = G("window.Engine.COMPETITIONS");
-const CMX = G("CM"), cmBuild = G("cmBuild"), cmAnalyse = G("cmAnalyse"), cmWeather = G("cmWeather"), fmtDay = G("fmtDay");
+const CMX = G("CM"), cmBuild = G("cmBuild"), cmAnalyse = G("cmAnalyse"), cmWeather = G("cmWeather"), cmStadium = G("cmStadium"), fmtDay = G("fmtDay");
 plInit();
 
 const r2 = (x) => Math.round(x * 10) / 10;
@@ -204,11 +204,12 @@ for (const f of fixtures) {
     const fx = { id: f.id, comp: f.comp };
     let cm = null;
     try {
-      const weather = await cmWeather(A.fixture);
+      const stadium = await cmStadium(A);
+      const weather = await cmWeather(A.fixture, stadium);
       const X = cmBuild(f.comp, f.id, A, fixtures.filter((x) => fmtDay(x.time) === fmtDay(f.time)).length, weather);
       const an = cmAnalyse(X);
-      cm = { rating: X.tri.rating, conf: X.tri.conf, reason: X.tri.reason, wx: weather.status || null, wxText: weather.text || weather.reason || null,
-        picks: an.short.map((x) => ({ pid: x.p.id, name: x.p.name, team: x.p.team.name, side: x.p.side, booked: x.p.all.booked, n: x.p.all.cardN,
+      cm = { stadium, rating: X.tri.rating, conf: X.tri.conf, reason: X.tri.reason, wx: weather.status || null, wxText: weather.text || weather.reason || null,
+        picks: an.short.map((x) => ({ pid: x.p.id, name: x.p.name, team: x.p.team.name, side: x.p.side, role: x.p.role || null, booked: x.p.all.booked, n: x.p.all.cardN,
           range: x.e.range.map((v) => Math.round(v * 1000) / 1000), backAt: Math.round(x.e.auto[2] * 100) / 100, points: Math.round(x.e.points), coverage: x.e.coverage, conf: x.e.conf, grades: x.e.grades })) };
     } catch (e) { brief.errors.push(`Card Method ${f.home.name} v ${f.away.name}: ${e.message}`); }
     brief.fixtures.push({
@@ -216,7 +217,7 @@ for (const f of fixtures) {
       home: { id: f.home.id, name: f.home.name, img: f.home.img }, away: { id: f.away.id, name: f.away.name, img: f.away.img },
       referee: A.fixture.referee || null, nHome: A.home.sample.length, nAway: A.away.sample.length,
       tips: tips.slice(0, 8).map(slimTip), small: small.map(slimTip), totals,
-      players: topProps.map(slimProp), streaks: streaksFor(A, fx), cm, stadium: A.fixture.stadium || null,
+      players: topProps.map(slimProp), streaks: streaksFor(A, fx), cm, stadium: A.fixture.stadium || cm?.stadium || null,
     });
     log(`${i}/${fixtures.length} ${f.home.name} v ${f.away.name}: ${tips.length} tips, ${props.length} player lines`);
   } catch (e) {

@@ -646,7 +646,9 @@ async function fixtureLineups(id, keys) {
     let d;
     try { d = await pitch(`/v1/matches/${id}/lineups`, keys); } catch (e) { if (e.status === 404) return null; throw e; }
     if (!d) return null;
-    const side = (x) => x ? { confirmed: !!x.confirmed, predicted: !x.confirmed, starters: (x.starters || []).map((p) => p.player_id || p.id), subs: (x.subs || []).map((p) => p.player_id || p.id) } : null;
+    // pitch_x = depth (own goal 0 → attack 1), pitch_y = width, in each team's own frame
+    const side = (x) => x ? { confirmed: !!x.confirmed, predicted: !x.confirmed, formation: x.formation || null, starters: (x.starters || []).map((p) => p.player_id || p.id), subs: (x.subs || []).map((p) => p.player_id || p.id),
+      pos: Object.fromEntries((x.starters || []).filter((p) => isFinite(p.pitch_x) && isFinite(p.pitch_y)).map((p) => [p.player_id || p.id, [+p.pitch_x, +p.pitch_y, p.position_id ?? null]])) } : null;
     return { home: side(d.home), away: side(d.away) };
   });
 }

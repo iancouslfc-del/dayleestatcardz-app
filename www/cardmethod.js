@@ -41,6 +41,7 @@ function parseOdds(t) {
 }
 const FRACS = [[1, 5], [2, 9], [1, 4], [2, 7], [1, 3], [4, 11], [2, 5], [4, 9], [1, 2], [8, 15], [4, 7], [8, 13], [4, 6], [8, 11], [4, 5], [5, 6], [10, 11], [1, 1], [11, 10], [6, 5], [5, 4], [11, 8], [6, 4], [13, 8], [7, 4], [15, 8], [2, 1], [9, 4], [5, 2], [11, 4], [3, 1], [10, 3], [7, 2], [4, 1], [9, 2], [5, 1], [11, 2], [6, 1], [13, 2], [7, 1], [15, 2], [8, 1], [9, 1], [10, 1], [11, 1], [12, 1], [14, 1], [16, 1], [18, 1], [20, 1], [25, 1], [33, 1], [40, 1], [50, 1]];
 function fracOf(d) { let best = null, e = 1e9; for (const [a, b] of FRACS) { const x = Math.abs(1 + a / b - d); if (x < e) { e = x; best = `${a}/${b}`; } } return e < 0.04 ? (best === "1/1" ? "evens" : best) : null; }
+function fracUp(d) { for (const [a, b] of FRACS) { const v = 1 + a / b; if (v >= d - 1e-9) return v; } return d; }
 const oddsTxt = (d) => (d ? `${d.toFixed(2)}${fracOf(d) ? ` (${fracOf(d)})` : ""}` : "–");
 function wilson(k, n, z = CM_Z) {
   if (!n) return null;
@@ -160,6 +161,7 @@ function cmTriage({ code, referee, home, away, busy }) {
   return { rating, reason, conf, C, R, H, A: Aw, p1, p2 };
 }
 
+const fxIdOf = (A) => A.fixture.id;
 // Every player's comparable-game record for one side (this season, every club competition the app sees).
 function cmPlayers(A, key) {
   const side = A[key], team = side.team;
@@ -182,6 +184,8 @@ function cmPlayers(A, key) {
   }
   const out = [];
   for (const r of recs.values()) {
+    const lp = luPos(fxIdOf(A), key, r.id);
+    if (lp) { r.xy = [lp.x, lp.y]; r.role = lp.role; if (r.pos === null || r.pos === undefined) r.pos = lp.grp; }
     const cg = r.g.filter((x) => x.min !== null && x.min >= 45), short = r.g.filter((x) => x.min !== null && x.min < 45);
     const stat = (list) => {
       const card = list.filter((x) => x.yc !== null), fc = list.filter((x) => x.fc !== null), fw = list.filter((x) => x.fw !== null), tk = list.filter((x) => x.tk !== null);
@@ -196,6 +200,16 @@ function cmPlayers(A, key) {
       bookRate: all.cardN ? all.booked / all.cardN : null, comps: [...new Set(cg.filter((x) => !x.own).map((x) => x.m.compShort).filter(Boolean))] });
   }
   return out;
+}
+// Position from the line-up graphic: depth x (0 own goal → 1 attack) and width y.
+function luPos(fxId, key, pid) {
+  const L = PL.lineups.get(fxId), s = L && L[key];
+  const v = s && s.pos && s.pos[pid];
+  if (!v) return null;
+  const [x, y] = v, grp = x <= 0.2 ? 0 : x < 0.48 ? 1 : x < 0.75 ? 2 : 3;
+  const wide = Math.abs(y - 0.5) > (grp === 1 ? 0.3 : 0.25); // a back three's outside centre-backs sit about 0.29 wide
+  const role = grp === 0 ? "GK" : grp === 1 ? (wide ? "Full-back" : "Centre-back") : grp === 2 ? (wide ? "Wide midfielder" : x < 0.56 ? "Defensive midfielder" : "Central midfielder") : wide ? "Winger" : "Striker";
+  return { x, y, grp, role };
 }
 function cmStatus(fxId, key, pid) {
   const L = PL.lineups.get(fxId), s = L && L[key];
@@ -221,7 +235,7 @@ function cmEval(p, X) {
   const oppRecs = mine ? X.oppPlayers(p.side).filter((o) => opps.includes(o.id) && o.fw90 !== null && o.all.fwN >= 3) : cmAutoOpps(p, X);
   if (oppRecs.length && X.fwBase) {
     const fw = oppRecs.reduce((a, o) => a + o.fw90, 0) / oppRecs.length, r = fw / X.fwBase;
-    set("B", gradeFrom(r, RATIO_CUTS), `${mine ? "Your mapped opponent" + (oppRecs.length > 1 ? "s" : "") : "Auto-mapped by position (his likely zone)"}: ${oppRecs.map((o) => o.name).join(", ")} win ${f2(fw)} fouls/90 v ${f2(X.fwBase)} average — ${r.toFixed(2)}×.`);
+    set("B", gradeFrom(r, RATIO_CUTS), `${mine ? "Your mapped opponent" + (oppRecs.length > 1 ? "s" : "") : oppRecs.fromLineup ? "Faces (from the line-up positions)" : "Auto-mapped by position (his likely zone)"}: ${oppRecs.map((o) => o.name).join(", ")} win ${f2(fw)} fouls/90 v ${f2(X.fwBase)} average — ${r.toFixed(2)}×.`);
   } else set("B", "U", mine ? "Mapped opponent has too little fouls-won data." : "No opponent line-up data to map his zone yet.");
   // C foul profile
   if (p.all.fcN >= CM_MIN_N && p.all.fcMin >= 300 && X.fcBase) {
@@ -260,7 +274,7 @@ function cmEval(p, X) {
   else if (out.conf === "LOW") out.auto = ["NO BET", "Evidence too thin (confidence LOW).", null];
   else if (wx === "RED") out.auto = ["HOLD", "Weather gate RED — wait for the match to be confirmed on.", null];
   else {
-    const need = Math.max(s.single, 1 / Math.max(out.range[0], 1e-6));
+    const need = fracUp(Math.max(s.single, 1 / Math.max(out.range[0], 1e-6)));
     out.auto = need > 51 ? ["NO BET", `His low-end rate (${pc(out.range[0])}) needs a price above 50/1.`, null]
       : ["BET", `Back at ${oddsTxt(need)} or bigger — positive even at the low end of his range (${pc(out.range[0])}).${X.status(p).confirmed ? "" : " Provisional until the line-up is confirmed."}${wx === "AMBER" ? " Weather AMBER." : ""}`, need];
   }
@@ -287,6 +301,15 @@ function cmEval(p, X) {
 
 // Automatic zone map: his likely opponents by position (the provider doesn't publish exact channels).
 function cmAutoOpps(p, X) {
+  if (p.xy) {
+    const opp = X.oppPlayers(p.side).filter((o) => o.xy && o.pos !== 0 && X.status(o).start !== false);
+    if (opp.length) {
+      const d = (o) => Math.hypot(p.xy[0] - (1 - o.xy[0]), p.xy[1] - (1 - o.xy[1]));
+      const near = opp.map((o) => ({ o, d: d(o) })).sort((a, b) => a.d - b.d);
+      const pick = near.filter((n, i) => i === 0 || n.d <= near[0].d + 0.12).slice(0, 2).map((n) => n.o).filter((o) => o.fw90 !== null && o.all.fwN >= 3);
+      if (pick.length) { pick.fromLineup = true; return pick; }
+    }
+  }
   const want = p.pos === 1 ? [3, 2] : p.pos === 2 ? [2] : p.pos === 3 ? [1] : [];
   const list = X.oppPlayers(p.side).filter((o) => want.includes(o.pos) && o.fw90 !== null && o.all.fwN >= 3 && X.status(o).start !== false);
   return p.pos === 1 ? list.filter((o) => o.pos === 3).concat(list.filter((o) => o.pos === 2)).slice(0, 4) : list;
@@ -294,20 +317,30 @@ function cmAutoOpps(p, X) {
 
 // Weather gate — Open-Meteo forecast for the stadium (free, no key). App's rule, shown on screen:
 // RED: snow ≥1 cm, gusts ≥80 km/h or ≥15 mm rain across the match window · AMBER: ≥3 mm, gusts ≥55, any snow or ≤0 °C.
-async function cmWeather(fx) {
+// Upcoming matches don't name the stadium: take it from the home side's most recent home match.
+async function cmStadium(A) {
+  if (A.fixture.stadium) return A.fixture.stadium;
+  const k = "stad:" + A.home.team.id, hit = store.get(k, null);
+  if (hit) return hit;
+  const tid = A.home.team.id, last = [...(A.home.sample || []), ...(A.home.club || [])].find((m) => m.home && m.home.id === tid);
+  if (!last) return null;
+  try { const d = await api("match?id=" + last.id); if (d && d.stadium) { store.set(k, d.stadium); return d.stadium; } } catch {}
+  return null;
+}
+async function cmWeather(fx, stadiumName) {
   const key = "wx:" + fx.id, hit = store.get(key, null);
   if (hit && Date.now() - hit.at < 45 * 60000) return hit;
   const ko = Date.parse(fx.time);
   if (ko - Date.now() > 15 * 86400e3) return { status: "NOT YET DUE", reason: "Forecasts reach 15 days ahead.", at: Date.now() };
   let geo = null;
-  const place = fx.stadium || "";
+  const place = fx.stadium || stadiumName || "";
   const gk = "geo:" + tName(place || fx.home.name);
   geo = store.get(gk, null);
   if (!geo) {
     for (const q of [place, place && place + " stadium", fx.home.name + " stadium"].filter(Boolean)) {
       try {
         await new Promise((ok) => setTimeout(ok, 1100)); // Nominatim allows one request a second
-        const r = await window.Engine.fetchText("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q), { "User-Agent": "DayleeStatCardz/1.0 (personal football stats app)" });
+        const r = await window.Engine.fetchText("https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=en&q=" + encodeURIComponent(q), { "User-Agent": "DayleeStatCardz/1.0 (personal football stats app)" });
         const j = r.status === 200 ? JSON.parse(r.body) : null;
         if (j && j[0]) { geo = { lat: +j[0].lat, lon: +j[0].lon, name: j[0].display_name.split(",").slice(0, 2).join(",") }; break; }
       } catch {}
@@ -317,7 +350,7 @@ async function cmWeather(fx) {
   if (!geo) return { status: "UNAVAILABLE", reason: `Couldn't locate ${place || "the stadium"}.`, at: Date.now() };
   try {
     const r = await window.Engine.fetchText(`https://api.open-meteo.com/v1/forecast?latitude=${geo.lat}&longitude=${geo.lon}&hourly=precipitation,snowfall,wind_gusts_10m,temperature_2m&timezone=UTC&forecast_days=16`);
-    if (r.status !== 200) throw new Error("weather " + r.status);
+    if (r.status !== 200) throw new Error("weather service " + (r.status || r.error || "no response"));
     const h = JSON.parse(r.body).hourly, t0 = Math.floor(ko / 3600e3) * 3600e3;
     const idx = h.time.map((t, i) => [Date.parse(t + "Z"), i]).filter(([t]) => t >= t0 && t <= t0 + 2 * 3600e3).map(([, i]) => i);
     if (!idx.length) throw new Error("no hours");
@@ -328,7 +361,7 @@ async function cmWeather(fx) {
     w.at = Date.now();
     store.set(key, w);
     return w;
-  } catch (e) { return { status: "UNAVAILABLE", reason: "Forecast couldn't be loaded.", at: Date.now() }; }
+  } catch (e) { return { status: "UNAVAILABLE", reason: `Forecast couldn't be loaded (${e.message}).`, at: Date.now() }; }
 }
 
 // Build the whole assessment from data already loaded (used on the phone and by the GitHub brief).
@@ -362,7 +395,7 @@ async function cmLoad(comp, id) {
   const day = fmtDay(A.fixture.time);
   const live = await cmLiveFixtures().catch(() => []);
   const slate = live.length ? live.filter((f) => fmtDay(f.time) === day).length : null;
-  const weather = await cmWeather(A.fixture);
+  const weather = await cmWeather(A.fixture, await cmStadium(A));
   const X = cmBuild(comp, id, A, slate, weather);
   CM.ctx = X;
   return X;
@@ -404,7 +437,7 @@ function cmChecks(X, an) {
   const sl = an.short.length;
   const priced = Object.keys(st.prices || {}).filter((k) => (st.prices[k] || []).length).length;
   return [["done", `${fmtDay(X.A.fixture.time)} ${fmtTime(X.A.fixture.time)} · ${X.slate === null ? "slate size unknown" : `${X.slate} fixture${X.slate === 1 ? "" : "s"} that day → ${X.busy ? "BUSY" : "SMALL"}`}`], ref, teams, wx, lu,
-    ["done", `${an.evals.length} outfield players screened · zones auto-mapped by position · ${an.evals.filter((x) => (x.p.pos === 1 || x.p.pos === 2) && x.p.all.fcN && x.p.all.fc / x.p.all.fcN > 1).length} DEF/MID over 1 foul a game`],
+    ["done", `${an.evals.length} outfield players screened · direct opponents mapped from line-up positions · ${an.evals.filter((x) => (x.p.pos === 1 || x.p.pos === 2) && x.p.all.fcN && x.p.all.fc / x.p.all.fcN > 1).length} DEF/MID over 1 foul a game`],
     ["done", `${an.evals.length} players graded automatically${Object.keys(st.picks || {}).length ? ` · ${Object.keys(st.picks).length} of your names added` : ""}`],
     ["done", `${sl ? `Back-at prices worked out for ${sl} shortlisted player${sl === 1 ? "" : "s"}` : "No player qualifies — no bet is a valid result"}${priced ? ` · ${priced} priced by you` : ""}`]];
 }
@@ -421,7 +454,7 @@ function renderMethod(X) {
     <p>${kickoff(f.time)}${f.stadium ? ` · ${esc(f.stadium)}` : ""}${f.referee ? ` · Ref ${esc(f.referee)}` : ""}</p>
     <div class="cm-tags">${ratingChip(T.rating)}<span class="tag">${T.conf} confidence</span><span class="tag">${exposure}</span><span class="tag">${X.busy ? "BUSY" : "SMALL"} slate</span></div>
     <p class="cm-reason">${esc(T.reason || "")}</p>
-    <div class="cm-answer">${shortlist.length ? shortlist.map((x) => `<a href="#/method/${X.comp}/${X.id}/${encodeURIComponent(x.p.id)}"><b>${esc(x.p.name)}</b><span>to be carded — back at <em>${esc(fracOf(x.e.auto[2]) || x.e.auto[2].toFixed(2))}</em>+</span></a>`).join("") : `<div class="none">NO BET — nobody clears the method's bar for this match.</div>`}</div></div>`;
+    <div class="cm-answer">${shortlist.length ? shortlist.map((x) => `<a href="#/method/${X.comp}/${X.id}/${encodeURIComponent(x.p.id)}"><div><b>${esc(x.p.name)}</b><span>to be carded · ${esc(x.p.role || x.p.team.name)}</span></div><em>${esc(fracOf(x.e.auto[2]) || x.e.auto[2].toFixed(2))}+</em></a>`).join("") : `<div class="none">NO BET — nobody clears the method's bar for this match.</div>`}</div></div>`;
   if (CM.state !== "ok" && !CM.tables) h += `<div class="card note small"><b>Referee & team card tables aren't on GitHub yet.</b> They're built by the morning Daily Brief run — open GitHub → Actions → Daily Brief → Run workflow. Until then those checks stay UNRESOLVED.</div>`;
   // 8 steps
   h += `<div class="section-title"><h2>8 mandatory steps</h2><span class="aside">filled in automatically · ✓ done · ◐ provisional</span></div><div class="card cm-steps">`;
@@ -508,12 +541,12 @@ function renderCandidate(X, pid) {
   const opp = X.oppPlayers(p.side).filter((o) => o.cg.length >= 3).sort((a, b) => (b.fw90 ?? -1) - (a.fw90 ?? -1));
   const myOpps = (st.opps && st.opps[p.id]) || [];
   const W = { A: 25, B: 25, C: 20, D: 15, E: 10, F: 5 }, NAMES = { A: "Booking propensity", B: "Direct matchup", C: "Foul / disciplinary profile", D: "Tactical role / game script", E: "Referee environment", F: "Relevant history / behaviour" };
-  let h = back + `<div class="card cm-p">${playerPhoto(p, p.team)}<div class="cm-who"><b>${esc(p.name)}</b><span>${esc(p.team.name)} · ${POS[p.pos] === "M" ? "Midfielder" : POS[p.pos] === "D" ? "Defender" : POS[p.pos] === "A" ? "Forward" : "Player"}</span><span class="${status.confirmed && status.start ? "ok-t" : ""}">${esc(status.txt)}</span></div>
+  let h = back + `<div class="card cm-p">${playerPhoto(p, p.team)}<div class="cm-who"><b>${esc(p.name)}</b><span>${esc(p.team.name)} · ${esc(p.role || (POS[p.pos] === "M" ? "Midfielder" : POS[p.pos] === "D" ? "Defender" : POS[p.pos] === "A" ? "Forward" : POS[p.pos] === "G" ? "Goalkeeper" : "Position from line-up not published yet"))}</span><span class="${status.confirmed && status.start ? "ok-t" : ""}">${esc(status.txt)}</span></div>
     <button class="cm-star ${st.picks && st.picks[p.id] ? "on" : ""}" data-action="cmPick" data-pid="${esc(p.id)}">${st.picks && st.picks[p.id] ? "★ Your name" : "☆ Add as your name"}</button></div>`;
   // evidence table
   const row = (lbl, a, b) => `<div class="cm-row"><span>${lbl}</span><b>${a}</b><em>${b}</em></div>`;
   h += `<div class="section-title"><h2>Evidence</h2><span class="aside">45+ min games this season</span></div><div class="card cm-tab">`;
-  h += `<div class="cm-row hd"><span></span><span>All club comps</span><span>League only</span></div>`;
+  h += `<div class="cm-row hd"><span></span><span>All club comps</span><span>This comp</span></div>`;
   h += row("Comparable games (45+ min)", p.all.n, p.lg.n) + row("Booked (games with a yellow)", p.all.cardN ? `${p.all.booked}/${p.all.cardN}` : "–", p.lg.cardN ? `${p.lg.booked}/${p.lg.cardN}` : "–");
   h += row("Reds", p.all.reds, p.lg.reds) + row("Fouls committed per game", p.all.fcN ? f2(p.all.fc / p.all.fcN) : "–", p.lg.fcN ? f2(p.lg.fc / p.lg.fcN) : "–");
   h += row("Fouls committed per 90", f2(p.fc90), p.lg.fcMin ? f2((p.lg.fc / p.lg.fcMin) * 90) : "–") + row("Fouls won per 90", f2(p.fw90), p.lg.fwMin ? f2((p.lg.fw / p.lg.fwMin) * 90) : "–");
