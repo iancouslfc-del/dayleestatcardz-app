@@ -1,0 +1,10 @@
+shot 01-home #/
+shot 02-slate #/slate
+brief fixtures: 41 first method link: #/method/EL/m_1qfnTG
+shot 03-method #/method/EL/m_1qfnTG
+shot 04-player #/method/EL/m_1qfnTG/p_3a2Mdx
+shot 05-match-cards #/match/EL/m_1qfnTG
+referee watch: "🟨\nReferee watch · Daniel Siebert\nNo Europa League games in the tables yet. All competitions: 3 games, 4.7 YC/match."
+shot 06-brief #/brief
+shot 07-cardlog #/cardlog
+errors: none
