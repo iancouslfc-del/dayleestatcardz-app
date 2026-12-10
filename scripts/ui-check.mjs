@@ -1,0 +1,59 @@
+// UI check: opens the real app in a headless phone-sized browser on GitHub's machines, with the real
+// data server, and saves screenshots to out-ui/ (published to the "diagnostics" branch).
+// Env: PITCHAPI_KEY, UI_ROUTES (comma list of extra hash routes, optional)
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = path.join(ROOT, "out-ui");
+fs.mkdirSync(OUT, { recursive: true });
+const log = [];
+const say = (...a) => { const s = a.join(" "); log.push(s); console.log(s); };
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+// Same native bridge the Android app provides: requests go out from Node, not the page (no CORS).
+await ctx.exposeBinding("__nh", async (_src, url, headers) => {
+  try { const r = await fetch(url, { headers: JSON.parse(headers || "{}") }); return JSON.stringify({ status: r.status, body: await r.text(), retryAfter: r.headers.get("retry-after") }); }
+  catch (e) { return JSON.stringify({ status: 0, error: String(e) }); }
+});
+await ctx.addInitScript((key) => {
+  window.NativeHttp = { request: (id, url, h) => { window.__nh(url, h).then((p) => window.__nativeHttpDone(id, p)); } };
+  if (!sessionStorage.getItem("init")) { localStorage.clear(); sessionStorage.setItem("init", "1"); }
+  localStorage.setItem("dsc:keys", JSON.stringify({ pitch: key, fd: "" }));
+}, process.env.PITCHAPI_KEY);
+const page = await ctx.newPage();
+const errs = [];
+page.on("pageerror", (e) => errs.push("pageerror: " + e.message));
+page.on("console", (m) => { if (m.type() === "error" && !/ERR_|favicon|Failed to load resource/.test(m.text())) errs.push("console: " + m.text().slice(0, 300)); });
+const base = "file://" + path.join(ROOT, "www", "index.html");
+const settle = async (ms) => { await page.waitForTimeout(ms); try { await page.waitForFunction(() => !document.querySelector(".skeleton, .skel"), null, { timeout: 60000 }); } catch {} await page.waitForTimeout(800); };
+async function shot(name, hash, wait = 4000) {
+  await page.goto(base + hash);
+  await settle(wait);
+  await page.screenshot({ path: path.join(OUT, name + ".png"), fullPage: true });
+  say(`shot ${name} ${hash}`);
+}
+await shot("01-home", "#/", 6000);
+await shot("02-slate", "#/slate", 8000);
+const methodHref = await page.evaluate(() => document.querySelector(".cm-slate")?.getAttribute("href"));
+const brief = await page.evaluate(() => (typeof BR !== "undefined" && BR.data ? BR.data.fixtures.length : null));
+say("brief fixtures:", brief, "first method link:", methodHref);
+if (methodHref) {
+  await shot("03-method", methodHref, 15000);
+  const cand = await page.evaluate(() => document.querySelector(".cm-cand, .cm-pl")?.getAttribute("href"));
+  if (cand) await shot("04-player", cand, 6000);
+  const match = methodHref.replace("#/method/", "#/match/");
+  await page.evaluate(() => { localStorage.setItem("dsc:tab", JSON.stringify("cards")); });
+  await shot("05-match-cards", match, 10000);
+  const summary = await page.evaluate(() => ({ ref: document.querySelector("#refWatch")?.innerText.slice(0, 400), answer: document.querySelector(".cm-answer")?.innerText }));
+  say("referee watch:", JSON.stringify(summary.ref));
+}
+await shot("06-brief", "#/brief", 6000);
+await shot("07-cardlog", "#/cardlog", 6000);
+for (const r of (process.env.UI_ROUTES || "").split(",").filter(Boolean)) await shot("x-" + r.replace(/[^a-z0-9]+/gi, "-"), r, 12000);
+say("errors:", errs.length ? "\n" + errs.join("\n") : "none");
+fs.writeFileSync(path.join(OUT, "log.txt"), log.join("\n") + "\n");
+await browser.close();

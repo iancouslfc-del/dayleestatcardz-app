@@ -9,6 +9,7 @@ on:
       - "scripts/**"
       - ".github/workflows/daily-brief.yml"
       - ".github/workflows/diagnose.yml"
+      - ".github/workflows/ui-check.yml"
       - "**.md"
   workflow_dispatch: {}
 

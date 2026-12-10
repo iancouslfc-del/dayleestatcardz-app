@@ -212,7 +212,7 @@ function slimMatch(m, comp) {
 
 async function seasonMatches(comp, season, status, keys) {
   const isCurrent = !season || season === comp.seasons[0];
-  const ttl = status === "upcoming" ? 900 : isCurrent ? 900 : 7 * 24 * 3600;
+  const ttl = status === "upcoming" ? 300 : isCurrent ? 900 : 7 * 24 * 3600;
   const q = "status=" + encodeURIComponent(status) + (season ? "&season=" + encodeURIComponent(season).replace(/%2F/gi, "/") : "");
   return cached(`pitch:lm:${comp.leagueId}:${season || "x"}:${status}:${isCurrent ? "cur" : "old"}`, ttl, async () => {
     const d = await pitch(`/v1/leagues/${comp.leagueId}/matches?${q}`, keys);
@@ -223,7 +223,7 @@ async function seasonMatches(comp, season, status, keys) {
 async function fixtures(code, keys) {
   const comp = await getComp(code, keys);
   const list = await seasonMatches(comp, null, "upcoming", keys);
-  const now = Date.now() - 3 * 3600 * 1000;
+  const now = Date.now() - 2 * 3600 * 1000;
   const until = Date.now() + FIXTURE_WINDOW_DAYS * 86400000;
   return list.filter((m) => { const t = Date.parse(m.time); return t >= now && t <= until; }).sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
 }
@@ -417,15 +417,18 @@ function findItem(items, test) {
 const T_CORNERS = { exact: /^corners?$/i, loose: /corner/i };
 const T_YELLOW = { exact: /^yellow[ _]?cards?$/i, loose: /yellow/i };
 const T_RED = { exact: /^red[ _]?cards?$/i, loose: /red[ _]?card/i };
+const T_FOULS = { exact: /^fouls?$/i, loose: /^fouls?[ _]?(committed)?$/i };
 
 function parseStats(stats) {
-  const out = { corners: { FT: null, H1: null, H2: null }, cards: { FT: null, H1: null, H2: null }, periodsSeen: [] };
+  const out = { corners: { FT: null, H1: null, H2: null }, cards: { FT: null, H1: null, H2: null }, fouls: { FT: null, H1: null, H2: null }, periodsSeen: [] };
   for (const p of stats?.periods || []) {
     const k = periodKey(p.period); if (!k) continue;
     out.periodsSeen.push(p.period);
     const items = (p.groups || []).flatMap((g) => g.items || []);
     const c = findItem(items, T_CORNERS);
     if (c) { const h = num(c.home), a = num(c.away); if (isInt(h) && isInt(a)) out.corners[k] = [h, a]; }
+    const fo = items.find((i) => T_FOULS.exact.test(i.key || "") || T_FOULS.exact.test(i.title || "")) || items.find((i) => T_FOULS.loose.test(i.key || "") || T_FOULS.loose.test(i.title || ""));
+    if (fo) { const h = num(fo.home), a = num(fo.away); if (isInt(h) && isInt(a)) out.fouls[k] = [h, a]; }
     const y = findItem(items, T_YELLOW), r = findItem(items, T_RED);
     if (y) {
       const yh = num(y.home), ya = num(y.away);
@@ -512,7 +515,8 @@ async function matchDetail(id, keys) {
   const complete = status === "finished" && !!corners.FT && !!cards.FT && !!ev.ht;
   return {
     id, status, time: match.time_utc, ft, rt: ev.rt || (!ev.et ? ft : null), ht: ev.ht, htSource: ev.ht ? "events" : null, et: ev.et,
-    home: slimTeam(match.home_team), away: slimTeam(match.away_team), referee: match.referee || null,
+    home: slimTeam(match.home_team), away: slimTeam(match.away_team), referee: match.referee || null, stadium: match.stadium || null,
+    fouls: st ? st.fouls.FT : null,
     corners, cards, cardSource, flags, complete, fetchedAt: new Date().toISOString(),
   };
 }
@@ -638,7 +642,7 @@ function savePlayers(d) {
 }
 
 async function fixtureLineups(id, keys) {
-  return cached(`pitch:lineups:${id}`, 900, async () => {
+  return cached(`pitch:lineups:${id}`, 240, async () => {
     let d;
     try { d = await pitch(`/v1/matches/${id}/lineups`, keys); } catch (e) { if (e.status === 404) return null; throw e; }
     if (!d) return null;
@@ -738,5 +742,5 @@ function setLeagueOverride(code, leagueId) {
   mem.delete("pitch:resolved");
 }
 
-window.Engine = { call, refresh, setLeagueOverride, COMPETITIONS, fetchText: (url) => rawGet(url, { Accept: "application/json" }), _test: { parseStats, parseEvents, nameSim, crossCheck } };
+window.Engine = { call, refresh, setLeagueOverride, COMPETITIONS, fetchText: (url, headers) => rawGet(url, { Accept: "application/json", ...(headers || {}) }), _test: { parseStats, parseEvents, nameSim, crossCheck } };
 })();

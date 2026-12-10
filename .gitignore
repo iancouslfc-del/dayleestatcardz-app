@@ -7,3 +7,6 @@ local.properties
 .brief-cache/
 out/
 out-diag/
+out-ui/
+node_modules/
+pub/

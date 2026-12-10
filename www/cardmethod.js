@@ -16,7 +16,7 @@ const CM_MIN_N = 5;                        // fewer comparable games than this =
 const CM_BOOKS = ["Bet365", "Sky Bet", "Paddy Power", "Betfair", "William Hill", "Betfred", "Coral", "Ladbrokes", "BetVictor", "Betway", "Unibet", "BoyleSports", "Midnite", "Star Sports"];
 const CM_ROLES = ["", "DM", "CM", "AM", "RB", "LB", "RWB", "LWB", "CB", "RW", "LW", "ST"];
 const CM = { tables: null, at: 0, state: "idle", error: null, ctx: null };
-const STEP_NAMES = ["Fixture, kick-off, competition, venue, slate size", "Referee appointment, sample and competition rate", "Both teams' own and opponent cards", "Stadium weather for the match window", "Preview, availability, likely starts and minutes", "Roles, midfield/full-back screen, fouls v fouls won", "Your names and eye-test notes", "All supplied prices scanned for discrepancies"];
+const STEP_NAMES = ["Fixture, kick-off, competition, venue, slate size", "Referee appointment, sample and competition rate", "Both teams' own and opponent cards", "Stadium weather for the match window", "Preview, availability, likely starts and minutes", "Roles, midfield/full-back screen, fouls v fouls won", "Every player graded (your names optional)", "Prices: back-at price for every candidate"];
 
 // ---------- settings (with change log, as the method requires) ----------
 const cmSettings = () => ({ ...CM_DEF, ...store.get("cmSet", {}) });
@@ -88,6 +88,51 @@ function teamStats(C, team) {
   return T || null;
 }
 
+// ---------- Referee watch (every match) ----------
+function refAll(name) {
+  const out = { n: 0, yc: 0, rc: 0, fo: 0, fn: 0, comps: [] };
+  if (!CM.tables || !name) return out;
+  for (const [code, C] of Object.entries(CM.tables.comps || {})) {
+    const R = C.refs && (C.refs[name] || Object.entries(C.refs).find(([k]) => tName(k) === tName(name))?.[1]);
+    if (!R || !R.n) continue;
+    out.n += R.n; out.yc += R.yc; out.rc += R.rc; out.fo += R.fo || 0; out.fn += R.fn || 0; out.comps.push(`${C.name} ${R.n}`);
+  }
+  return out;
+}
+function rwBar(v, avg, unit, label) {
+  if (v === null || !avg) return `<div class="rw-t"><span>${label}</span><b>–</b><em>no data yet</em></div>`;
+  const r = v / avg, txt = r < 0.9 ? "Below average" : r > 1.1 ? "Above average" : "Average", cls = r < 0.9 ? "lo" : r > 1.1 ? "hi" : "mid";
+  const pos = Math.max(3, Math.min(97, (v / (avg * 2)) * 100));
+  return `<div class="rw-t"><span>${label}</span><b>${v.toFixed(1)}<small> / match</small></b><div class="rw-bar"><i style="left:${pos}%"></i><u></u></div><em class="${cls}">${txt}</em><small class="dim">league ${avg.toFixed(1)}${unit}</small></div>`;
+}
+function refWatchHtml(code, name) {
+  const head = (sub) => `<div class="rw-h"><span class="rw-ic">🟨</span><div><b>Referee watch${name ? ` · ${esc(name)}` : ""}</b><span>${sub}</span></div></div>`;
+  if (!name) return `<div class="card rw">${head("Referee not announced yet — shows here automatically once appointed.")}</div>`;
+  if (!CM.tables) return `<div class="card rw">${head("Referee tables are loading from the morning research run.")}</div>`;
+  const C = compTable(code), R = refStats(C, name), all = refAll(name);
+  if (!R || !R.n) return `<div class="card rw">${head(`No ${C ? esc(C.name) : "competition"} games in the tables yet.${all.n ? ` All competitions: ${all.n} games, ${(all.yc / all.n).toFixed(1)} YC/match.` : ""}`)}</div>`;
+  const fpm = R.fn ? R.fo / R.fn : null, lgF = C.fn ? C.fo / C.fn : null;
+  let h = `<div class="card rw">${head(`${esc(C.name)} ${esc(C.season || "")} · ${R.n} game${R.n === 1 ? "" : "s"}${R.n < CM_MIN_N ? " · small sample" : ""}`)}
+    <div class="rw-grid">${rwBar(R.ycpg, C.ycpg, "", "Yellow cards")}${rwBar(fpm, lgF, "", "Fouls")}</div>
+    <div class="rw-stats">
+      <div><b>${(R.rc / R.n).toFixed(2)}</b><span>reds / match</span></div>
+      <div><b>${R.n ? Math.round((100 * (R.g5 || 0)) / R.n) : 0}%</b><span>games 5+ yellows</span></div>
+      <div><b>${R.yh !== undefined ? (R.yh / R.n).toFixed(1) + " / " + (R.ya / R.n).toFixed(1) : "–"}</b><span>home / away team YC</span></div>
+      <div><b>${R.t1 ? Math.round((100 * R.y1) / R.t1) + "%" : "–"}</b><span>yellows in 1st half</span></div>
+      <div><b>${fpm && R.ycpg ? (fpm / R.ycpg).toFixed(1) : "–"}</b><span>fouls per yellow</span></div>
+      <div><b>${all.n}</b><span>games, all comps</span></div></div>`;
+  if (all.comps.length > 1) h += `<div class="dim small rw-all">All competitions: ${(all.yc / all.n).toFixed(2)} YC/match · ${esc(all.comps.join(" · "))}</div>`;
+  if (R.last && R.last.length) h += `<details class="cm-last"><summary>Last ${R.last.length} games</summary>${R.last.map((g) => `<div><span>${esc(g[0])}</span><span>${esc(g[1])} v ${esc(g[2])}</span><b>${g[3]} YC${g[4] !== undefined && g[4] !== null ? ` · ${g[4]} F` : ""}</b></div>`).join("")}</details>`;
+  return h + `</div>`;
+}
+async function fillRefWatch(A) {
+  const box = document.getElementById("refWatch"); if (!box) return;
+  box.innerHTML = refWatchHtml(A.fixture.comp, A.fixture.referee);
+  await cmTables(false);
+  const b2 = document.getElementById("refWatch");
+  if (b2 && S.analysis && S.analysis.fixture.id === A.fixture.id) b2.innerHTML = refWatchHtml(A.fixture.comp, A.fixture.referee);
+}
+
 // Triage — ordinal research priority, never a probability (method §0).
 function cmTriage({ code, referee, home, away, busy }) {
   const s = cmSettings(), C = compTable(code);
@@ -131,7 +176,7 @@ function cmPlayers(A, key) {
       if (!r.img && p.img) r.img = p.img;
       const zf = p.zf || [];
       r.g.push({ m, opp: isHome ? m.away : m.home, home: isHome, own: m.own !== false, min: p.s.min ?? null,
-        fc: p.s.fouls ?? null, fcZ: zf.includes("fouls"), fw: p.s.fouled ?? null, fwZ: zf.includes("fouled"),
+        fc: p.s.fouls ?? null, fcZ: zf.includes("fouls"), fw: p.s.fouled ?? null, fwZ: zf.includes("fouled"), tk: p.s.tackles ?? null,
         yc: pd.cardsOk ? (p.s.yc ?? 0) : null, rc: pd.cardsOk ? (p.s.rc ?? 0) : null });
     }
   }
@@ -139,15 +184,15 @@ function cmPlayers(A, key) {
   for (const r of recs.values()) {
     const cg = r.g.filter((x) => x.min !== null && x.min >= 45), short = r.g.filter((x) => x.min !== null && x.min < 45);
     const stat = (list) => {
-      const card = list.filter((x) => x.yc !== null), fc = list.filter((x) => x.fc !== null), fw = list.filter((x) => x.fw !== null);
+      const card = list.filter((x) => x.yc !== null), fc = list.filter((x) => x.fc !== null), fw = list.filter((x) => x.fw !== null), tk = list.filter((x) => x.tk !== null);
       const sum = (l, k) => l.reduce((a, x) => a + x[k], 0);
       return { n: list.length, cardN: card.length, booked: card.filter((x) => x.yc > 0).length, reds: card.filter((x) => x.rc > 0).length,
         fcN: fc.length, fc: sum(fc, "fc"), fcMin: sum(fc, "min"), fcZ: fc.filter((x) => x.fcZ).length,
         fc1: fc.filter((x) => x.fc >= 1).length, fc2: fc.filter((x) => x.fc >= 2).length, fc3: fc.filter((x) => x.fc >= 3).length,
-        fwN: fw.length, fw: sum(fw, "fw"), fwMin: sum(fw, "min") };
+        fwN: fw.length, fw: sum(fw, "fw"), fwMin: sum(fw, "min"), tkN: tk.length, tk: sum(tk, "tk"), tkMin: sum(tk, "min") };
     };
     const all = stat(cg), lg = stat(cg.filter((x) => x.own));
-    out.push({ ...r, cg, short, all, lg, fc90: all.fcMin ? (all.fc / all.fcMin) * 90 : null, fw90: all.fwMin ? (all.fw / all.fwMin) * 90 : null,
+    out.push({ ...r, cg, short, all, lg, fc90: all.fcMin ? (all.fc / all.fcMin) * 90 : null, fw90: all.fwMin ? (all.fw / all.fwMin) * 90 : null, tk90: all.tkMin ? (all.tk / all.tkMin) * 90 : null,
       bookRate: all.cardN ? all.booked / all.cardN : null, comps: [...new Set(cg.filter((x) => !x.own).map((x) => x.m.compShort).filter(Boolean))] });
   }
   return out;
@@ -172,11 +217,12 @@ function cmEval(p, X) {
   } else set("A", "U", `Only ${p.all.cardN} comparable games with card data — not enough to grade.`);
   // B direct matchup: only from opponents YOU map (method: confirm the actual channel)
   const opps = (st.opps && st.opps[p.id]) || [];
-  const oppRecs = X.oppPlayers(p.side).filter((o) => opps.includes(o.id) && o.fw90 !== null && o.all.fwN >= 3);
+  const mine = opps.length > 0;
+  const oppRecs = mine ? X.oppPlayers(p.side).filter((o) => opps.includes(o.id) && o.fw90 !== null && o.all.fwN >= 3) : cmAutoOpps(p, X);
   if (oppRecs.length && X.fwBase) {
     const fw = oppRecs.reduce((a, o) => a + o.fw90, 0) / oppRecs.length, r = fw / X.fwBase;
-    set("B", gradeFrom(r, RATIO_CUTS), `Mapped opponent${oppRecs.length > 1 ? "s" : ""} ${oppRecs.map((o) => o.name).join(", ")} win ${f2(fw)} fouls/90 v ${f2(X.fwBase)} average — ${r.toFixed(2)}×.`);
-  } else set("B", "U", opps.length ? "Mapped opponent has too little fouls-won data." : "Pick his likely direct opponent(s) below to grade the matchup.");
+    set("B", gradeFrom(r, RATIO_CUTS), `${mine ? "Your mapped opponent" + (oppRecs.length > 1 ? "s" : "") : "Auto-mapped by position (his likely zone)"}: ${oppRecs.map((o) => o.name).join(", ")} win ${f2(fw)} fouls/90 v ${f2(X.fwBase)} average — ${r.toFixed(2)}×.`);
+  } else set("B", "U", mine ? "Mapped opponent has too little fouls-won data." : "No opponent line-up data to map his zone yet.");
   // C foul profile
   if (p.all.fcN >= CM_MIN_N && p.all.fcMin >= 300 && X.fcBase) {
     const r = p.fc90 / X.fcBase;
@@ -184,7 +230,11 @@ function cmEval(p, X) {
   } else set("C", "U", "Not enough fouls data (needs 5 games / 300 minutes).");
   // D role / game script — your judgement
   const dg = st.D && st.D[p.id];
-  set("D", dg === undefined || dg === "" ? "U" : +dg, dg === undefined || dg === "" ? "Your call: set his role and grade the tactical/game-script case." : `Your grade${st.role && st.role[p.id] ? ` (role ${st.role[p.id]})` : ""}.`);
+  if (dg !== undefined && dg !== "") set("D", +dg, `Your grade${st.role && st.role[p.id] ? ` (role ${st.role[p.id]})` : ""}.`);
+  else if (p.tk90 !== null && p.all.tkN >= CM_MIN_N && X.tkBase) {
+    const r = p.tk90 / X.tkBase;
+    set("D", gradeFrom(r, RATIO_CUTS), `Automatic: defensive-duel workload ${f2(p.tk90)} tackles/90 v ${f2(X.tkBase)} average — ${r.toFixed(2)}× (role proxy; set a grade to override).`);
+  } else set("D", "U", "Not enough tackles data to judge his role automatically.");
   // E referee
   if (X.tri.R && X.tri.R.n >= 3 && X.tri.C) {
     const r = X.tri.R.ycpg / X.tri.C.ycpg;
@@ -192,13 +242,28 @@ function cmEval(p, X) {
   } else set("E", "U", X.referee ? "Referee's record not available yet." : "Referee not appointed yet.");
   // F history / behaviour — your judgement
   const fg = st.F && st.F[p.id];
-  set("F", fg === undefined || fg === "" ? "U" : +fg, fg === undefined || fg === "" ? "Your call: sourced, current, specific history only." : "Your grade.");
+  if (fg !== undefined && fg !== "") set("F", +fg, "Your grade.");
+  else if (p.all.cardN >= CM_MIN_N) {
+    const recent = p.cg.slice(0, 5).filter((g) => g.yc > 0).length;
+    const g = p.all.reds > 0 ? 4 : recent >= 2 ? 3 : recent === 1 ? 2 : 1;
+    set("F", g, `Automatic: ${p.all.reds} red${p.all.reds === 1 ? "" : "s"} this season, booked in ${recent} of his last ${Math.min(5, p.cg.length)} comparable games.`);
+  } else set("F", "U", "Not enough games for a discipline history.");
   const W = { A: 25, B: 25, C: 20, D: 15, E: 10, F: 5 };
   let pts = 0, cov = 0;
   for (const k in W) if (out.grades[k] !== "U") { pts += (out.grades[k] / 5) * W[k]; cov += W[k]; }
   out.points = pts; out.coverage = cov; out.score = cov ? (100 * pts) / cov : null;
   out.conf = cov >= 80 && p.all.cardN >= 10 && X.tri.R && X.tri.R.n >= CM_MIN_N ? "HIGH" : cov >= 60 && p.all.cardN >= 6 ? "MEDIUM" : "LOW";
   out.range = p.all.cardN >= CM_MIN_N ? wilson(p.all.booked, p.all.cardN) : null;
+  // automatic answer — the minimum price at which the method's value rule is met at the LOW end of his range
+  const wx = X.weather && X.weather.status;
+  if (!out.range) out.auto = ["NO BET", "Too few comparable games to estimate.", null];
+  else if (out.conf === "LOW") out.auto = ["NO BET", "Evidence too thin (confidence LOW).", null];
+  else if (wx === "RED") out.auto = ["HOLD", "Weather gate RED — wait for the match to be confirmed on.", null];
+  else {
+    const need = Math.max(s.single, 1 / Math.max(out.range[0], 1e-6));
+    out.auto = need > 51 ? ["NO BET", `His low-end rate (${pc(out.range[0])}) needs a price above 50/1.`, null]
+      : ["BET", `Back at ${oddsTxt(need)} or bigger — positive even at the low end of his range (${pc(out.range[0])}).${X.status(p).confirmed ? "" : " Provisional until the line-up is confirmed."}${wx === "AMBER" ? " Weather AMBER." : ""}`, need];
+  }
   // prices
   const books = ((st.prices && st.prices[p.id]) || []).map((b) => ({ ...b, d: parseOdds(b.o) })).filter((b) => b.d);
   out.books = books;
@@ -220,14 +285,54 @@ function cmEval(p, X) {
   return out;
 }
 
-// Context for one fixture.
-async function cmLoad(comp, id) {
-  const A = await api(`analysis?comp=${comp}&match=${id}`);
-  await Promise.all([cmTables(false), plLineups(id), loadBrief ? loadBrief(false).catch(() => null) : null]);
-  await loadDetails([...new Set([...A.home.sample, ...A.away.sample].map((m) => m.id))], () => {});
-  await plLoad(plIds(A, "all"), () => {});
-  const day = fmtDay(A.fixture.time);
-  const slate = BR.data ? BR.data.fixtures.filter((f) => fmtDay(f.time) === day).length : null;
+// Automatic zone map: his likely opponents by position (the provider doesn't publish exact channels).
+function cmAutoOpps(p, X) {
+  const want = p.pos === 1 ? [3, 2] : p.pos === 2 ? [2] : p.pos === 3 ? [1] : [];
+  const list = X.oppPlayers(p.side).filter((o) => want.includes(o.pos) && o.fw90 !== null && o.all.fwN >= 3 && X.status(o).start !== false);
+  return p.pos === 1 ? list.filter((o) => o.pos === 3).concat(list.filter((o) => o.pos === 2)).slice(0, 4) : list;
+}
+
+// Weather gate — Open-Meteo forecast for the stadium (free, no key). App's rule, shown on screen:
+// RED: snow ≥1 cm, gusts ≥80 km/h or ≥15 mm rain across the match window · AMBER: ≥3 mm, gusts ≥55, any snow or ≤0 °C.
+async function cmWeather(fx) {
+  const key = "wx:" + fx.id, hit = store.get(key, null);
+  if (hit && Date.now() - hit.at < 45 * 60000) return hit;
+  const ko = Date.parse(fx.time);
+  if (ko - Date.now() > 15 * 86400e3) return { status: "NOT YET DUE", reason: "Forecasts reach 15 days ahead.", at: Date.now() };
+  let geo = null;
+  const place = fx.stadium || "";
+  const gk = "geo:" + tName(place || fx.home.name);
+  geo = store.get(gk, null);
+  if (!geo) {
+    for (const q of [place, place && place + " stadium", fx.home.name + " stadium"].filter(Boolean)) {
+      try {
+        await new Promise((ok) => setTimeout(ok, 1100)); // Nominatim allows one request a second
+        const r = await window.Engine.fetchText("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q), { "User-Agent": "DayleeStatCardz/1.0 (personal football stats app)" });
+        const j = r.status === 200 ? JSON.parse(r.body) : null;
+        if (j && j[0]) { geo = { lat: +j[0].lat, lon: +j[0].lon, name: j[0].display_name.split(",").slice(0, 2).join(",") }; break; }
+      } catch {}
+    }
+    if (geo) store.set(gk, geo);
+  }
+  if (!geo) return { status: "UNAVAILABLE", reason: `Couldn't locate ${place || "the stadium"}.`, at: Date.now() };
+  try {
+    const r = await window.Engine.fetchText(`https://api.open-meteo.com/v1/forecast?latitude=${geo.lat}&longitude=${geo.lon}&hourly=precipitation,snowfall,wind_gusts_10m,temperature_2m&timezone=UTC&forecast_days=16`);
+    if (r.status !== 200) throw new Error("weather " + r.status);
+    const h = JSON.parse(r.body).hourly, t0 = Math.floor(ko / 3600e3) * 3600e3;
+    const idx = h.time.map((t, i) => [Date.parse(t + "Z"), i]).filter(([t]) => t >= t0 && t <= t0 + 2 * 3600e3).map(([, i]) => i);
+    if (!idx.length) throw new Error("no hours");
+    const sum = (k) => idx.reduce((a, i) => a + (h[k][i] || 0), 0), max = (k) => Math.max(...idx.map((i) => h[k][i] ?? 0)), min = (k) => Math.min(...idx.map((i) => h[k][i] ?? 99));
+    const w = { rain: sum("precipitation"), snow: sum("snowfall"), gust: max("wind_gusts_10m"), temp: min("temperature_2m"), place: geo.name };
+    w.status = w.snow >= 1 || w.gust >= 80 || w.rain >= 15 ? "RED" : w.rain >= 3 || w.gust >= 55 || w.snow > 0 || w.temp <= 0 ? "AMBER" : "GREEN";
+    w.text = `${w.rain.toFixed(1)} mm rain · gusts ${Math.round(w.gust)} km/h · ${Math.round(w.temp)}°C${w.snow ? ` · ${w.snow.toFixed(1)} cm snow` : ""}`;
+    w.at = Date.now();
+    store.set(key, w);
+    return w;
+  } catch (e) { return { status: "UNAVAILABLE", reason: "Forecast couldn't be loaded.", at: Date.now() }; }
+}
+
+// Build the whole assessment from data already loaded (used on the phone and by the GitHub brief).
+function cmBuild(comp, id, A, slate, weather) {
   const busy = slate !== null && slate > 4;
   const tri = cmTriage({ code: comp, referee: A.fixture.referee, home: A.home.team, away: A.away.team, busy });
   const players = { home: cmPlayers(A, "home"), away: cmPlayers(A, "away") };
@@ -235,17 +340,48 @@ async function cmLoad(comp, id) {
   const pool = (k, m) => { let a = 0, b = 0; for (const p of out) { a += p.all[k]; b += p.all[m]; } return b ? (a / b) * 90 : null; };
   let bk = 0, bn = 0; for (const p of out) { bk += p.all.booked; bn += p.all.cardN; }
   const bookBase = tri.C ? { v: tri.C.ycpg / 2 / 11, label: `${tri.C.name} average (~${f2(tri.C.ycpg)} YC/game ÷ 22 players)` } : bn ? { v: bk / bn, label: "both squads' average" } : null;
-  const X = { comp, id, A, tri, players, busy, slate, referee: A.fixture.referee, bookBase, fcBase: pool("fc", "fcMin"), fwBase: pool("fw", "fwMin"),
+  const X = { comp, id, A, tri, players, busy, slate, referee: A.fixture.referee, bookBase, fcBase: pool("fc", "fcMin"), fwBase: pool("fw", "fwMin"), tkBase: pool("tk", "tkMin"), weather,
     oppPlayers: (side) => players[side === "home" ? "away" : "home"].filter((p) => p.pos !== 0),
     status: (p) => cmStatus(id, p.side, p.id) };
+  return X;
+}
+// Every outfield player evaluated + the automatic shortlist (up to 4; zero is valid).
+function cmAnalyse(X) {
+  const evals = [];
+  for (const side of ["home", "away"]) for (const p of X.players[side]) if (p.pos !== 0) evals.push({ p, e: cmEval(p, X), status: X.status(p) });
+  const short = evals.filter((x) => x.status.start !== false && x.p.cg.length >= 3 && x.e.coverage >= 60 && x.e.conf !== "LOW" && x.e.auto && x.e.auto[0] === "BET" && (x.e.score ?? 0) >= 50)
+    .sort((a, b) => b.e.points - a.e.points).slice(0, 4);
+  return { evals, short };
+}
+
+async function cmLoad(comp, id) {
+  const A = await api(`analysis?comp=${comp}&match=${id}`);
+  await Promise.all([cmTables(false), plLineups(id, true), typeof loadBrief === "function" ? loadBrief(false).catch(() => null) : null]);
+  await loadDetails([...new Set([...A.home.sample, ...A.away.sample].map((m) => m.id))], () => {});
+  await plLoad(plIds(A, "all"), () => {});
+  const day = fmtDay(A.fixture.time);
+  const live = await cmLiveFixtures().catch(() => []);
+  const slate = live.length ? live.filter((f) => fmtDay(f.time) === day).length : null;
+  const weather = await cmWeather(A.fixture);
+  const X = cmBuild(comp, id, A, slate, weather);
   CM.ctx = X;
   return X;
+}
+// Every fixture across the app's competitions from now to +48h, straight from the data server (always current).
+async function cmLiveFixtures() {
+  try { await loadComps(); } catch {}
+  const codes = (S.comps || []).map((c) => c.code);
+  const lists = await Promise.all(codes.map((c) => loadFixtures(c).catch(() => [])));
+  const now = Date.now();
+  return lists.flat().filter((f) => Date.parse(f.time) > now - 2 * 3600e3 && Date.parse(f.time) < now + 48 * 3600e3)
+    .sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
 }
 
 // ---------- screens ----------
 const vchip = (v) => `<span class="vchip v-${v[0].toLowerCase()}">${v[0]}${v[2] ? " — " + v[2] : ""}</span>`;
 const ratingChip = (r) => `<span class="rchip r-${r.toLowerCase()}">${r}</span>`;
 const gtxt = (g) => (g === "U" ? "U" : String(g));
+const autoChip = (a) => (!a ? `<span class="vchip v-none">–</span>` : a[0] === "BET" ? `<span class="vchip v-bet">BACK ${esc(fracOf(a[2]) || a[2].toFixed(2))}+</span>` : `<span class="vchip ${a[0] === "HOLD" ? "v-watch" : "v-pass"}">${a[0]}</span>`);
 
 async function viewMethod(comp, id, pid) {
   setNav("home");
@@ -254,44 +390,41 @@ async function viewMethod(comp, id, pid) {
   try { await loadComps(); X = await cmLoad(comp, id); }
   catch (e) { if (S.route === "method") app().innerHTML = `<a class="back" href="#/">${ICON.back} Home</a>` + errorBox(e, "reload"); return; }
   if (S.route !== "method") return;
+  cmAutoFreeze(X);
   return pid ? renderCandidate(X, pid) : renderMethod(X);
 }
 
-function cmChecks(X) {
+function cmChecks(X, an) {
   const st = fxState(X.id), L = PL.lineups.get(X.id);
-  const lu = L && L.home && L.home.starters && L.home.starters.length ? (L.home.confirmed && L.away && L.away.confirmed ? ["done", "Confirmed XIs"] : ["prov", "Predicted XIs only"]) : ["na", "No line-ups from provider yet"];
-  const ref = !X.referee ? ["na", "Not appointed / not listed"] : X.tri.R && X.tri.R.n ? [X.tri.R.n >= CM_MIN_N ? "done" : "prov", `${f2(X.tri.R.ycpg)} YC/game, n ${X.tri.R.n}`] : ["na", "No record in the card tables yet"];
-  const teams = X.tri.H && X.tri.A ? [Math.min(X.tri.H.n, X.tri.A.n) >= CM_MIN_N ? "done" : "prov", `Season tables n ${X.tri.H.n} / ${X.tri.A.n}`] : ["na", "Card tables not available yet"];
-  const wx = st.weather ? ["done", `${st.weather.s} — recorded ${fmtTime(st.weather.at)}`] : ["todo", "Not recorded yet — tap to check"];
-  const prev = st.preview ? ["done", "Preview read " + fmtTime(st.preview.at)] : ["todo", "Read the Sports Mole preview"];
-  const picks = Object.keys(st.picks || {}).length;
+  const lu = L && L.home && L.home.starters && L.home.starters.length ? (L.home.confirmed && L.away && L.away.confirmed ? ["done", "Confirmed XIs from the data server"] : ["prov", "Predicted XIs — flips to confirmed automatically about an hour before kick-off"]) : ["prov", "No line-ups published yet — every squad player with minutes screened"];
+  const ref = !X.referee ? ["prov", "Referee not announced yet — rechecked automatically"] : X.tri.R && X.tri.R.n ? [X.tri.R.n >= CM_MIN_N ? "done" : "prov", `${X.referee}: ${f2(X.tri.R.ycpg)} YC/game (n ${X.tri.R.n}) v league ${X.tri.C ? f2(X.tri.C.ycpg) : "–"}${X.tri.R.n < CM_MIN_N ? " — small sample" : ""}`] : ["prov", `${X.referee}: no games in this competition's tables yet`];
+  const teams = X.tri.H && X.tri.A ? [Math.min(X.tri.H.n, X.tri.A.n) >= CM_MIN_N ? "done" : "prov", `${X.A.home.team.name} own ${f2(X.tri.H.own / X.tri.H.n)} / opp ${f2(X.tri.H.opp / X.tri.H.n)} · ${X.A.away.team.name} own ${f2(X.tri.A.own / X.tri.A.n)} / opp ${f2(X.tri.A.opp / X.tri.A.n)}`] : ["prov", "Season tables still filling for this competition"];
+  const w = X.weather || {};
+  const wx = w.status === "GREEN" || w.status === "AMBER" || w.status === "RED" ? ["done", `${w.status} — ${w.text}${w.place ? " · " + w.place.split(",")[0] : ""}`] : ["prov", `${w.status || "UNAVAILABLE"} — ${w.reason || "forecast not loaded"}`];
+  const sl = an.short.length;
   const priced = Object.keys(st.prices || {}).filter((k) => (st.prices[k] || []).length).length;
-  return [["done", `${fmtDay(X.A.fixture.time)} ${fmtTime(X.A.fixture.time)} · ${X.slate === null ? "slate size unknown" : `${X.slate} fixture${X.slate === 1 ? "" : "s"} that day → ${X.busy ? "BUSY" : "SMALL"}`}`], ref, teams, wx,
-    [lu[0] === "done" && st.preview ? "done" : lu[0] === "na" && !st.preview ? "todo" : "prov", `${lu[1]}${st.preview ? " · preview read" : " · preview not read"}`],
-    [X.players.home.length + X.players.away.length ? "done" : "na", `${X.players.home.length + X.players.away.length} players screened`],
-    [picks ? "done" : "todo", picks ? `${picks} of your names registered` : "None registered yet (optional)"],
-    [priced ? "done" : "todo", priced ? `${priced} players priced` : "No prices entered — assessment is INDEPENDENT of prices"]];
+  return [["done", `${fmtDay(X.A.fixture.time)} ${fmtTime(X.A.fixture.time)} · ${X.slate === null ? "slate size unknown" : `${X.slate} fixture${X.slate === 1 ? "" : "s"} that day → ${X.busy ? "BUSY" : "SMALL"}`}`], ref, teams, wx, lu,
+    ["done", `${an.evals.length} outfield players screened · zones auto-mapped by position · ${an.evals.filter((x) => (x.p.pos === 1 || x.p.pos === 2) && x.p.all.fcN && x.p.all.fc / x.p.all.fcN > 1).length} DEF/MID over 1 foul a game`],
+    ["done", `${an.evals.length} players graded automatically${Object.keys(st.picks || {}).length ? ` · ${Object.keys(st.picks).length} of your names added` : ""}`],
+    ["done", `${sl ? `Back-at prices worked out for ${sl} shortlisted player${sl === 1 ? "" : "s"}` : "No player qualifies — no bet is a valid result"}${priced ? ` · ${priced} priced by you` : ""}`]];
 }
 const STEP_ICON = { done: "✓", prov: "◐", na: "–", todo: "○" };
 
 function renderMethod(X) {
   const A = X.A, f = A.fixture, st = fxState(X.id), s = cmSettings(), T = X.tri;
-  const checks = cmChecks(X);
-  const evals = [];
-  for (const side of ["home", "away"]) for (const p of X.players[side]) if (p.pos !== 0) evals.push({ p, e: cmEval(p, X), status: X.status(p) });
-  const likely = evals.filter((x) => x.status.start !== false && x.p.cg.length >= 3);
-  const ranked = [...likely].sort((a, b) => (b.e.score ?? -1) * b.e.coverage - (a.e.score ?? -1) * a.e.coverage);
-  const shortlist = ranked.filter((x) => x.e.coverage >= 45 && (x.e.score ?? 0) >= 50).slice(0, 4);
+  const an = cmAnalyse(X), evals = an.evals, shortlist = an.short;
+  const checks = cmChecks(X, an);
   const exposure = Object.values(st.prices || {}).some((l) => l && l.length) ? "MARKET-AWARE" : "INDEPENDENT";
   let h = `<a class="back" href="#/match/${X.comp}/${X.id}">${ICON.back} Match</a>
-  <div class="card hero cm-hero"><div class="kicker-s">Yellow Card Method · Johnny Poker v1.5</div>
+  <div class="card hero cm-hero"><div class="kicker-s">Yellow Card Method · Johnny Poker v1.5 · fully automatic</div>
     <div class="cm-fx">${crest(A.home.team)}<b>${esc(A.home.team.name)}</b><span>v</span><b>${esc(A.away.team.name)}</b>${crest(A.away.team)}</div>
     <p>${kickoff(f.time)}${f.stadium ? ` · ${esc(f.stadium)}` : ""}${f.referee ? ` · Ref ${esc(f.referee)}` : ""}</p>
     <div class="cm-tags">${ratingChip(T.rating)}<span class="tag">${T.conf} confidence</span><span class="tag">${exposure}</span><span class="tag">${X.busy ? "BUSY" : "SMALL"} slate</span></div>
-    <p class="cm-reason">${esc(T.reason || "")}</p></div>`;
+    <p class="cm-reason">${esc(T.reason || "")}</p>
+    <div class="cm-answer">${shortlist.length ? shortlist.map((x) => `<a href="#/method/${X.comp}/${X.id}/${encodeURIComponent(x.p.id)}"><b>${esc(x.p.name)}</b><span>to be carded — back at <em>${esc(fracOf(x.e.auto[2]) || x.e.auto[2].toFixed(2))}</em>+</span></a>`).join("") : `<div class="none">NO BET — nobody clears the method's bar for this match.</div>`}</div></div>`;
   if (CM.state !== "ok" && !CM.tables) h += `<div class="card note small"><b>Referee & team card tables aren't on GitHub yet.</b> They're built by the morning Daily Brief run — open GitHub → Actions → Daily Brief → Run workflow. Until then those checks stay UNRESOLVED.</div>`;
   // 8 steps
-  h += `<div class="section-title"><h2>8 mandatory steps</h2><span class="aside">✓ done · ◐ provisional · ○ to do · – unavailable</span></div><div class="card cm-steps">`;
+  h += `<div class="section-title"><h2>8 mandatory steps</h2><span class="aside">filled in automatically · ✓ done · ◐ provisional</span></div><div class="card cm-steps">`;
   checks.forEach((c, i) => { h += `<div class="cm-step s-${c[0]}"><i>${STEP_ICON[c[0]]}</i><div><b>${i + 1}. ${STEP_NAMES[i]}</b><span>${esc(c[1])}</span></div></div>`; });
   h += `</div>`;
   // referee + team cards
@@ -299,6 +432,7 @@ function renderMethod(X) {
   h += `<div class="section-title"><h2>Referee & team cards</h2><span class="aside">${C ? `${esc(C.name)} ${esc(C.season || "")} · ${C.games} games` : "tables pending"}</span></div><div class="card cm-tab">`;
   h += `<div class="cm-row hd"><span></span><span>YC/game</span><span>n</span></div>`;
   h += `<div class="cm-row"><span>Referee${f.referee ? ` — ${esc(f.referee)}` : ""}</span><b class="${R && R.n && R.ycpg >= s.ref ? "hot" : ""}">${R && R.n ? f2(R.ycpg) : "UNRESOLVED"}</b><em>${R ? R.n : "–"}</em></div>`;
+  const rwHtml = refWatchHtml(X.comp, f.referee);
   h += `<div class="cm-row"><span>Competition benchmark</span><b>${C ? f2(C.ycpg) : "–"}</b><em>${C ? C.games : "–"}</em></div>`;
   h += `<div class="cm-row"><span>Your caution reference</span><b>${f2(s.ref)}</b><em></em></div>`;
   const trow = (lbl, T0, k) => `<div class="cm-row"><span>${lbl}</span><b>${T0 && T0[k + "n"] !== undefined ? "" : ""}${T0 ? f2(T0[k] / T0.n) : "–"}</b><em>${T0 ? T0.n : "–"}</em></div>`;
@@ -312,20 +446,18 @@ function renderMethod(X) {
   const pairTxt = { high: "converging HIGH", low: "converging low", mixed: "conflicting", unknown: "unknown" };
   h += `<div class="cm-pairs"><div><b>${esc(A.home.team.name)} own v ${esc(A.away.team.name)} opponents:</b> ${pairTxt[T.p1]}</div><div><b>${esc(A.away.team.name)} own v ${esc(A.home.team.name)} opponents:</b> ${pairTxt[T.p2]}</div><div class="dim">Read as pairs — never added together into a "card total".</div></div>`;
   if (R && R.last && R.last.length) h += `<details class="cm-last"><summary>Referee's last ${R.last.length} games in this competition</summary>${R.last.map((g) => `<div><span>${esc(g[0])}</span><span>${esc(g[1])} v ${esc(g[2])}</span><b>${g[3]} YC</b></div>`).join("")}</details>`;
-  h += `</div>`;
-  // weather + preview (person checks)
+  h += `</div>` + rwHtml;
+  // weather + team news — automatic
   const q = encodeURIComponent(`${A.home.team.name} vs ${A.away.team.name} prediction team news sports mole`);
-  const wq = encodeURIComponent(`weather ${f.stadium || A.home.team.name + " stadium"} ${new Date(f.time).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`);
-  h += `<div class="section-title"><h2>Your checks</h2><span class="aside">time-stamped in your log</span></div><div class="card cm-checks">
-    <div class="cm-chk"><b>4 · Weather gate</b><a class="link" href="https://www.google.com/search?q=${wq}">Check forecast ↗</a>
-      <div class="cm-seg">${["GREEN", "AMBER", "RED"].map((w) => `<button class="${st.weather && st.weather.s === w ? "on w-" + w.toLowerCase() : ""}" data-action="cmWeather" data-w="${w}">${w === "RED" ? "RED / HOLD" : w}</button>`).join("")}</div>
-      <span class="dim">${st.weather ? `Recorded ${fmtDay(st.weather.at)} ${fmtTime(st.weather.at)}. Recheck with confirmed line-ups.` : "No automatic rain/snow points — note what it changes for each candidate."}</span></div>
-    <div class="cm-chk"><b>5 · Preview & team news</b><a class="link" href="https://www.google.com/search?q=${q}">Sports Mole preview ↗</a>
-      <button class="cm-toggle ${st.preview ? "on" : ""}" data-action="cmPreview">${st.preview ? "✓ Preview read" : "Mark preview read"}</button>
-      <span class="dim">Official confirmed XI beats Sports Mole; Sports Mole beats the provider's predicted XI. Flag injury conflicts.</span></div></div>`;
+  const w = X.weather || {};
+  h += `<div class="section-title"><h2>Weather & team news</h2><span class="aside">automatic</span></div><div class="card cm-checks">
+    <div class="cm-chk"><b>Weather gate</b><span class="rchip ${w.status === "GREEN" ? "r-priority" : w.status === "AMBER" ? "r-reserve" : w.status === "RED" ? "r-red" : "r-deprioritised"}">${esc(w.status || "UNAVAILABLE")}</span>
+      <span class="dim">${w.text ? esc(w.text) + " across kick-off to +2 h" + (w.place ? " · " + esc(w.place) : "") : esc(w.reason || "")}. Automatic flag — RED: snow ≥1 cm, gusts ≥80 km/h or rain ≥15 mm · AMBER: rain ≥3 mm, gusts ≥55, any snow or ≤0 °C. It never adds booking points.</span></div>
+    <div class="cm-chk"><b>Team news</b><span class="rchip ${checks[4][0] === "done" ? "r-priority" : "r-reserve"}">${checks[4][0] === "done" ? "CONFIRMED" : "PREDICTED"}</span>
+      <span class="dim">${esc(checks[4][1])}. <a class="link" href="https://www.google.com/search?q=${q}">Sports Mole preview ↗</a> (optional extra)</span></div></div>`;
   // shortlist
   h += `<div class="section-title"><h2>Shortlist</h2><span class="aside">up to 4 · zero is a valid result</span></div>`;
-  if (!shortlist.length) h += `<div class="card note small">No player has enough graded evidence (coverage 45+ and score 50+) to shortlist yet. Map direct opponents and set roles on the strongest names in the screen below — or accept no shortlist.</div>`;
+  if (!shortlist.length) h += `<div class="card note small"><b>No bet on this match.</b> No starter has enough evidence (coverage 60+, confidence MEDIUM+, score 50+) with a realistic back-at price. The full screen below shows why.</div>`;
   shortlist.forEach((x, i) => { h += cmCandRow(X, x, i + 1); });
   // your names
   const picks = evals.filter((x) => st.picks && st.picks[x.p.id]);
@@ -364,7 +496,7 @@ function cmCandRow(X, x, rank) {
     <div class="cm-cand-top">${rank ? `<span class="rank">${rank}</span>` : ""}${playerPhoto(p, p.team)}<div class="cm-who"><b>${esc(p.name)}</b><span>${esc(p.team.name)} · ${esc(x.status.txt)}</span></div>
       <div class="cm-score"><b>${e.coverage ? e.points.toFixed(0) : "–"}</b><span>of ${e.coverage} assessed</span></div></div>
     <div class="cm-grades">${["A", "B", "C", "D", "E", "F"].map((k) => `<i class="${e.grades[k] === "U" ? "u" : "g" + e.grades[k]}">${k}<b>${gtxt(e.grades[k])}</b></i>`).join("")}</div>
-    <div class="cm-line"><span>Booked ${p.all.booked}/${p.all.cardN} · range ${e.range ? `${pc(e.range[0])}–${pc(e.range[1])}` : "not estimable"} · ${e.conf}</span>${e.verdict ? vchip(e.verdict) : `<span class="vchip v-none">no price</span>`}</div></a>`;
+    <div class="cm-line"><span>Booked ${p.all.booked}/${p.all.cardN} · range ${e.range ? `${pc(e.range[0])}–${pc(e.range[1])}` : "not estimable"} · ${e.conf}</span>${e.verdict ? vchip(e.verdict) : autoChip(e.auto)}</div></a>`;
 }
 
 function renderCandidate(X, pid) {
@@ -401,9 +533,10 @@ function renderCandidate(X, pid) {
   }
   h += `<div class="cm-summary"><span>Coverage ${e.coverage}/100</span><span>Confidence <b>${e.conf}</b></span><span>Score is evidence, not probability</span></div></div>`;
   // matchup map
-  h += `<div class="section-title"><h2>Direct opponent map</h2><span class="aside">tap who he'll face most</span></div><div class="card cm-opp">`;
+  const autoO = myOpps.length ? [] : cmAutoOpps(p, X).map((o) => o.id);
+  h += `<div class="section-title"><h2>Direct opponent map</h2><span class="aside">${myOpps.length ? "your map" : "auto-mapped · tap to override"}</span></div><div class="card cm-opp">`;
   if (!opp.length) h += `<p class="muted small">No opponent stat lines loaded yet.</p>`;
-  for (const o of opp.slice(0, 14)) h += `<button class="cm-o ${myOpps.includes(o.id) ? "on" : ""}" data-action="cmOpp" data-pid="${esc(p.id)}" data-oid="${esc(o.id)}"><span class="pos">${POS[o.pos] || "?"}</span><span>${esc(o.name)}<small>${esc(cmStatus(X.id, o.side, o.id).txt)}</small></span><b>${f2(o.fw90)}</b><em>FW/90</em></button>`;
+  for (const o of opp.slice(0, 14)) h += `<button class="cm-o ${myOpps.includes(o.id) ? "on" : autoO.includes(o.id) ? "auto" : ""}" data-action="cmOpp" data-pid="${esc(p.id)}" data-oid="${esc(o.id)}"><span class="pos">${POS[o.pos] || "?"}</span><span>${esc(o.name)}<small>${esc(cmStatus(X.id, o.side, o.id).txt)}</small></span><b>${f2(o.fw90)}</b><em>FW/90</em></button>`;
   h += `<div class="dim small" style="padding-top:6px">Confirm the actual channel — inverted wingers, overlaps and rotation change the map. A player who draws fouls isn't himself a booking candidate.</div></div>`;
   // case + eye test
   const ws = (st.why || {})[p.id] || {};
@@ -412,6 +545,13 @@ function renderCandidate(X, pid) {
     <label>He is exposed to a booking because…<textarea data-cm="exp" data-pid="${esc(p.id)}" placeholder="${esc(autoExp)}">${esc(ws.exp || "")}</textarea></label>
     <label>The strongest reason this case might fail is…<textarea data-cm="fail" data-pid="${esc(p.id)}" placeholder="e.g. expected minutes, protective cover, lenient referee, early-yellow restraint">${esc(ws.fail || "")}</textarea></label>
     <label>Your eye-test observation (USER-OBSERVED — match, date, what you saw)<textarea data-cm="obs" data-pid="${esc(p.id)}" placeholder="Specific behaviour: late timing, recovery fouls, dissent, aerial challenges…">${esc(ws.obs || "")}</textarea></label></div>`;
+  // automatic answer
+  const a = e.auto;
+  h += `<div class="section-title"><h2>The answer</h2><span class="aside">automatic</span></div><div class="card cm-auto ${a && a[0] === "BET" ? "yes" : ""}">
+    <div class="cm-auto-h">${autoChip(a)}<b>${a ? (a[0] === "BET" ? `To be carded: back at ${esc(fracOf(a[2]) || a[2].toFixed(2))} or bigger` : a[0] === "HOLD" ? "Hold" : "No bet") : "–"}</b></div>
+    <p>${esc(a ? a[1] : "")}</p>
+    <div class="cm-nums"><span>Historical range <b>${e.range ? `${pc(e.range[0])}–${pc(e.range[1])}` : "n/a"}</b></span><span>Fair odds (mid) <b>${e.range ? oddsTxt(2 / (e.range[0] + e.range[1])) : "–"}</b></span><span>Confidence <b>${e.conf}</b></span><span>Evidence <b>${e.points.toFixed(0)} / ${e.coverage}</b></span></div>
+    <div class="dim small">Any bookmaker price at or above the back-at price meets the method's rule (positive even at the low end of his range, never below your ${oddsTxt(s.single)} floor). Add prices below only if you want the discrepancy scan.</div></div>`;
   // prices
   const books = (st.prices && st.prices[p.id]) || [];
   h += `<div class="section-title"><h2>Prices — to be carded</h2><span class="aside">scan every book you have</span></div><div class="card cm-price">`;
@@ -440,75 +580,97 @@ function renderCandidate(X, pid) {
 async function viewSlate() {
   setNav("home");
   app().innerHTML = `<a class="back" href="#/">${ICON.back} Home</a>${skeleton(1, 120)}${skeleton(4, 80)}`;
-  try { await loadComps(); } catch {}
-  const [d] = await Promise.all([loadBrief(false), cmTables(false)]);
+  const [live, d] = await Promise.all([cmLiveFixtures().catch(() => []), typeof loadBrief === "function" ? loadBrief(false).catch(() => null) : null, cmTables(false)]);
   if (S.route !== "slate") return;
-  const s = cmSettings();
-  let h = `<a class="back" href="#/">${ICON.back} Home</a><div class="card hero cm-hero"><div class="kicker-s">Yellow Card Method · slate triage</div><h1 style="font-size:26px">Card Method</h1>
-    <p>Research priority for every fixture in the Daily Brief — referee and both teams' own/opponent cards. Ratings decide where to look, never what to bet.</p>
-    <div class="cm-tags"><span class="tag">Ref reference ${f2(s.ref)}</span><span class="tag">Singles ${oddsTxt(s.single)}</span><span class="tag">Doubles ${oddsTxt(s.double)}</span><a class="tag link" href="#/cardlog">Card log →</a></div></div>`;
-  if (!CM.tables) h += `<div class="card note small"><b>Card tables aren't on GitHub yet.</b> Run GitHub → Actions → Daily Brief → Run workflow. The first run fills referee records over a few mornings.</div>`;
-  if (!d || !d.fixtures.length) { app().innerHTML = h + `<div class="card empty"><h3>No fixtures in the Daily Brief</h3><p>Open the Daily Brief first, or wait for the morning run.</p></div>`; return; }
+  const s = cmSettings(), byId = new Map(((d && d.fixtures) || []).map((f) => [String(f.id), f]));
+  const list = live.length ? live : ((d && d.fixtures) || []).filter((f) => Date.parse(f.time) > Date.now() - 2 * 3600e3);
+  const upd = d ? Math.round((Date.now() - Date.parse(d.generatedAt)) / 60000) : null;
+  let h = `<a class="back" href="#/">${ICON.back} Home</a><div class="card hero cm-hero"><div class="kicker-s">Yellow Card Method · automatic</div><h1 style="font-size:26px">Card Method</h1>
+    <p>Every fixture in the next 48 hours with the method's answer worked out for you: who to back to be carded and the minimum price — or no bet.</p>
+    <div class="cm-tags"><span class="tag">Fixtures live from the data server</span><span class="tag">Research ${upd === null ? "not run yet" : upd < 60 ? `updated ${upd} min ago` : `updated ${Math.round(upd / 60)} h ago`}</span><a class="tag link" href="#/cardlog">Card log →</a></div></div>`;
+  if (!list.length) { app().innerHTML = h + `<div class="card empty"><h3>No fixtures in the next 48 hours</h3><p>Pull down / tap refresh to check again.</p></div>`; return; }
   const days = {};
-  for (const f of d.fixtures) (days[fmtDay(f.time)] ||= []).push(f);
+  for (const f of list) (days[fmtDay(f.time)] ||= []).push(f);
   const order = { PRIORITY: 0, RESERVE: 1, DEPRIORITISED: 2 };
-  for (const [day, list] of Object.entries(days)) {
-    const busy = list.length > 4;
-    const rows = list.map((f) => ({ f, t: cmTriage({ code: f.comp, referee: f.referee, home: f.home, away: f.away, busy }), mine: Object.keys(fxState(f.id).picks || {}).length }))
-      .sort((a, b) => order[a.t.rating] - order[b.t.rating] || Date.parse(a.f.time) - Date.parse(b.f.time));
-    h += `<div class="section-title"><h2>${esc(day)}</h2><span class="aside">${list.length} fixtures · ${busy ? "BUSY — detail work on 4–5" : "SMALL — assess all"}</span></div>`;
-    for (const { f, t, mine } of rows) {
+  for (const [day, fx] of Object.entries(days)) {
+    const busy = fx.length > 4;
+    const rows = fx.map((f) => { const b = byId.get(String(f.id)); const ref = (b && b.referee) || f.referee || null; return { f, b, ref, t: cmTriage({ code: f.comp, referee: ref, home: f.home, away: f.away, busy }) }; })
+      .sort((a, b) => ((b.b && b.b.cm && b.b.cm.picks.length) ? 1 : 0) - ((a.b && a.b.cm && a.b.cm.picks.length) ? 1 : 0) || order[a.t.rating] - order[b.t.rating] || Date.parse(a.f.time) - Date.parse(b.f.time));
+    h += `<div class="section-title"><h2>${esc(day)}</h2><span class="aside">${fx.length} fixtures · ${busy ? "BUSY" : "SMALL"}</span></div>`;
+    for (const { f, b, ref, t } of rows) {
       const own = (T0) => (T0 ? `${f2(T0.own / T0.n)} / ${f2(T0.opp / T0.n)}` : "– / –");
-      h += `<a class="card cm-slate" href="#/method/${esc(f.comp)}/${esc(f.id)}"><div class="bt-fx">${crest(f.home)}${crest(f.away)}<span>${esc(f.home.name)} v ${esc(f.away.name)}</span><em>${kickoff(f.time)} · ${esc(compShort(f.comp))}</em></div>
-        <div class="cm-slate-g"><div><span>Referee</span><b>${t.R && t.R.n ? f2(t.R.ycpg) : "?"}</b><em>${f.referee ? esc(f.referee.split(" ").slice(-1)[0]) + " · n " + (t.R ? t.R.n : 0) : "not listed"}</em></div>
-          <div><span>Home own/opp</span><b>${own(t.H)}</b><em>n ${t.H ? t.H.n : 0}</em></div><div><span>Away own/opp</span><b>${own(t.A)}</b><em>n ${t.A ? t.A.n : 0}</em></div><div><span>League</span><b>${t.C ? f2(t.C.ycpg) : "–"}</b><em>YC/game</em></div></div>
-        <div class="cm-tags">${ratingChip(t.rating)}<span class="tag">${t.conf}</span>${mine ? `<span class="tag star">★ ${mine} of your names — exception review</span>` : ""}</div><p class="cm-reason">${esc(t.reason || "")}</p></a>`;
+      const cm = b && b.cm, started = Date.parse(f.time) < Date.now();
+      const ans = cm ? (cm.picks.length ? cm.picks.map((p) => `<div class="cm-pick"><b>${esc(p.name)}</b><span>${esc(p.team)} · booked ${p.booked}/${p.n}</span><em>${esc(fracOf(p.backAt) || p.backAt.toFixed(2))}+</em></div>`).join("") : `<div class="cm-pick none">NO BET — nobody clears the bar</div>`) : `<div class="cm-pick none">Tap for the full automatic answer</div>`;
+      h += `<a class="card cm-slate" href="#/method/${esc(f.comp)}/${esc(f.id)}"><div class="bt-fx">${crest(f.home)}${crest(f.away)}<span>${esc(f.home.name)} v ${esc(f.away.name)}</span><em>${started ? "Started" : kickoff(f.time)} · ${esc(typeof compShort === "function" ? compShort(f.comp) : f.comp)}</em></div>
+        <div class="cm-slate-g"><div><span>Referee</span><b>${t.R && t.R.n ? f2(t.R.ycpg) : "?"}</b><em>${ref ? esc(ref.split(" ").slice(-1)[0]) + " · n " + (t.R ? t.R.n : 0) : "not listed"}</em></div>
+          <div><span>Home own/opp</span><b>${own(t.H)}</b><em>n ${t.H ? t.H.n : 0}</em></div><div><span>Away own/opp</span><b>${own(t.A)}</b><em>n ${t.A ? t.A.n : 0}</em></div><div><span>Weather</span><b class="wx-${((cm && cm.wx) || "").toLowerCase()}">${esc((cm && cm.wx) || "–")}</b><em>${cm && cm.wxText ? esc(cm.wxText.split(" · ")[0]) : "league " + (t.C ? f2(t.C.ycpg) : "–")}</em></div></div>
+        <div class="cm-answers">${ans}</div>
+        <div class="cm-tags">${ratingChip(t.rating)}<span class="tag">${t.conf}</span></div></a>`;
     }
   }
-  h += `<div class="note card small">"Own" = cards the team receives; "opp" = cards its opponents receive. Pairs are compared, never summed. Unknown referees stay UNRESOLVED, never treated as low. 18+ · BeGambleAware.org</div>`;
+  h += `<div class="note card small">Back-at price = the smallest price where backing him meets the method's rule at the low end of his historical booking range (never below your ${oddsTxt(s.single)} floor). Historical rates, not predictions. 18+ · BeGambleAware.org</div>`;
   app().innerHTML = h;
 }
 
 // ---------- log, audit, doubles, settings ----------
-function cmFreeze() {
+function cmFreeze(silent) {
   const X = CM.ctx; if (!X) return;
   const st = fxState(X.id), s = cmSettings();
   const cands = [];
   for (const side of ["home", "away"]) for (const p of X.players[side]) {
     if (p.pos === 0) continue;
     const e = cmEval(p, X), mine = !!(st.picks && st.picks[p.id]);
-    if (!mine && !(e.coverage >= 45 && (e.score ?? 0) >= 50) && !e.books.length) continue;
+    if (!mine && !(e.coverage >= 60 && e.conf !== "LOW" && e.auto && e.auto[0] === "BET" && (e.score ?? 0) >= 50) && !e.books.length) continue;
     cands.push({ pid: p.id, name: p.name, team: p.team.name, side, status: X.status(p).txt, origin: mine ? "USER" : "ANALYST", grades: e.grades, score: e.score, coverage: e.coverage, conf: e.conf,
       booked: p.all.booked, n: p.all.cardN, range: e.range, fc90: p.fc90, best: e.best ? { b: e.best.b, d: e.best.d } : null, books: e.books.map((b) => ({ b: b.b, d: b.d, at: b.at })), gap: e.gap,
-      verdict: e.verdict || ["WATCH", "No price entered."], why: (st.why || {})[p.id] || null, role: (st.role || {})[p.id] || null });
+      verdict: e.verdict || (e.auto[0] === "BET" ? ["BET", e.auto[1]] : ["PASS", e.auto[1], e.auto[0]]), backAt: e.auto && e.auto[2] ? e.auto[2] : null, why: (st.why || {})[p.id] || null, role: (st.role || {})[p.id] || null });
   }
   cands.sort((a, b) => (b.score ?? -1) * b.coverage - (a.score ?? -1) * a.coverage);
+  cands.splice(8);
   const f = X.A.fixture;
   const entry = { id: "e" + Date.now().toString(36), at: new Date().toISOString(), method: "Johnny Poker YC v1.5 (app)", fx: { comp: X.comp, id: X.id, home: X.A.home.team.name, away: X.A.away.team.name, time: f.time, referee: f.referee || null },
     triage: { rating: X.tri.rating, conf: X.tri.conf, reason: X.tri.reason, ref: X.tri.R && X.tri.R.n ? [X.tri.R.ycpg, X.tri.R.n] : null, bench: X.tri.C ? X.tri.C.ycpg : null },
     slate: X.busy ? "BUSY" : "SMALL", exposure: Object.values(st.prices || {}).some((l) => l && l.length) ? "MARKET-AWARE" : "INDEPENDENT", settings: s,
-    weather: st.weather || null, preview: !!st.preview, lineup: (PL.lineups.get(X.id) && PL.lineups.get(X.id).home && PL.lineups.get(X.id).home.confirmed) ? "confirmed" : "predicted/unknown", cands };
+    weather: X.weather && X.weather.status ? { s: X.weather.status, text: X.weather.text || X.weather.reason || "" } : null, preview: !!st.preview, lineup: (PL.lineups.get(X.id) && PL.lineups.get(X.id).home && PL.lineups.get(X.id).home.confirmed) ? "confirmed" : "predicted/unknown", cands };
   const log = store.get("cmLog", []); log.push(entry);
   while (log.length > 150) log.shift();
   store.set("cmLog", log);
+  if (silent) return entry;
   toast(`Frozen · ${cands.length} player${cands.length === 1 ? "" : "s"} recorded`);
   location.hash = "#/cardlog";
 }
 
-async function cmAudit(eid) {
+// The decision trail keeps itself: frozen automatically before kick-off, re-frozen (appended, never overwritten)
+// when the confirmed line-ups arrive.
+function cmAutoFreeze(X) {
+  if (Date.parse(X.A.fixture.time) < Date.now()) return;
+  const log = store.get("cmLog", []), mine = log.filter((e) => e.fx.id === X.id);
+  const L = PL.lineups.get(X.id), confirmed = !!(L && L.home && L.home.confirmed);
+  const last = mine[mine.length - 1];
+  if (!last || (confirmed && last.lineup !== "confirmed")) { const e = cmFreeze(true); if (e) e.auto = true; }
+}
+async function cmAuditAll() {
+  const log = store.get("cmLog", []), au = store.get("cmAudit", {});
+  const due = log.filter((e) => !au[e.id] && Date.parse(e.fx.time) + 2.5 * 3600e3 < Date.now() && Date.parse(e.fx.time) > Date.now() - 14 * 86400e3);
+  let n = 0;
+  for (const e of due.slice(0, 8)) if (await cmAudit(e.id, true)) n++;
+  return n;
+}
+async function cmAudit(eid, quiet) {
   const log = store.get("cmLog", []), e = log.find((x) => x.id === eid); if (!e) return;
-  toast("Checking the result…");
+  if (!quiet) toast("Checking the result…");
   try {
     const pd = await api("players?id=" + e.fx.id);
-    if (pd.status !== "finished") { toast("Match not finished yet"); return; }
+    if (pd.status !== "finished") { if (!quiet) toast("Match not finished yet"); return false; }
     const res = {};
     for (const c of e.cands) {
       const p = pd.players.find((x) => String(x.id) === String(c.pid));
       res[c.pid] = p ? { played: true, min: p.s.min ?? null, yc: pd.cardsOk ? (p.s.yc ?? 0) : null, rc: pd.cardsOk ? (p.s.rc ?? 0) : null, fc: p.s.fouls ?? null } : { played: false };
     }
     const au = store.get("cmAudit", {}); au[eid] = { at: new Date().toISOString(), cardsOk: pd.cardsOk, res }; store.set("cmAudit", au);
-  } catch (err) { toast("Couldn't load the result: " + err.message); return; }
-  viewCardLog();
+  } catch (err) { if (!quiet) toast("Couldn't load the result: " + err.message); return false; }
+  if (!quiet) viewCardLog();
+  return true;
 }
 
 function cmExport() {
@@ -529,8 +691,9 @@ function cmExport() {
   return L.join("\n");
 }
 
-function viewCardLog() {
+function viewCardLog(skipAudit) {
   setNav("home");
+  if (!skipAudit) cmAuditAll().then((n) => { if (n && S.route === "cardlog") viewCardLog(true); }).catch(() => {});
   const log = store.get("cmLog", []).slice().reverse(), au = store.get("cmAudit", {}), bets = store.get("cmBets", {}), s = cmSettings();
   let h = `<a class="back" href="#/slate">${ICON.back} Card Method</a><div class="card hero cm-hero"><div class="kicker-s">Decision trail · never rewritten</div><h1 style="font-size:26px">Card log</h1>
     <p>${log.length} frozen assessment${log.length === 1 ? "" : "s"}. Audit every shortlisted player after the match — backed or not.</p></div>`;

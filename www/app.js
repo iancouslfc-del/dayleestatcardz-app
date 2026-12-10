@@ -423,6 +423,7 @@ function renderMatch() {
     </div>
     <div class="mh-foot">${f.referee ? `<span>Referee: <b style="color:var(--text)">${esc(f.referee)}</b></span>` : ""}${f.stadium ? `<span>${esc(f.stadium)}</span>` : ""}</div>
   </div>
+  <div id="refWatch"></div>
   <div class="card rule">
     <div class="r"><span class="ic">${ICON.home}</span><div><b>${esc(f.home.name)}</b>Last <span class="n ${nH < 10 ? "low" : ""}">${nH}</span> HOME matches${why(A.home)}</div></div>
     <div class="r"><span class="ic">${ICON.plane}</span><div><b>${esc(f.away.name)}</b>Last <span class="n ${nA < 10 ? "low" : ""}">${nA}</span> AWAY matches${why(A.away)}</div></div>
@@ -433,6 +434,7 @@ function renderMatch() {
   </div>
   <div id="mBody"></div>`;
   renderMatchBody();
+  if (typeof fillRefWatch === "function") fillRefWatch(A);
 }
 
 function renderMatchBody() {
@@ -989,6 +991,20 @@ $("#refreshBtn").addEventListener("click", async () => {
   await route(); b.classList.remove("spin"); toast("Data refreshed");
 });
 window.addEventListener("hashchange", route);
-document.addEventListener("DOMContentLoaded", route); // runs once every script (incl. players.js) has loaded
+document.addEventListener("DOMContentLoaded", route);
+
+// ---------- keep everything current: refresh when the app comes back and every few minutes ----------
+let lastRefresh = Date.now();
+function autoRefresh(reason) {
+  if (["home", "brief", "slate", "search", "cardlog", "players"].includes(S.route) || (S.route === "method" && !/\/method\/[^/]+\/[^/]+\/./.test(location.hash))) {
+    if (typeof BR !== "undefined") BR.at = 0;
+    if (typeof CM !== "undefined") CM.at = 0;
+    for (const k of Object.keys(S.fixtures || {})) S.fixtures[k].at = 0;
+    lastRefresh = Date.now();
+    route();
+  }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - lastRefresh > 3 * 60000) autoRefresh("resume"); });
+setInterval(() => { if (document.visibilityState === "visible" && Date.now() - lastRefresh > 10 * 60000 && !document.activeElement?.matches?.("input,textarea,select")) autoRefresh("timer"); }, 60000); // runs once every script (incl. players.js) has loaded
 
 // No service worker needed: inside the Android app everything is bundled.

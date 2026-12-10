@@ -1,12 +1,14 @@
 # Daily Brief: free "autopilot" research on GitHub's machines.
-# Every morning it analyses every fixture in the next 36 hours across all
-# leagues (team tips, totals, player bets, streaks) and publishes
-# brief.json to the "daily-brief" branch, which the app reads.
+# Every 30 minutes it analyses every fixture in the next 48 hours across all
+# leagues (team tips, totals, player bets, streaks, Card Method, referees,
+# weather) and publishes brief.json + cards.json to the "daily-brief" branch.
+# GitHub often starts scheduled runs late or skips one, so running often keeps
+# the app current; finished matches are cached, so each run only does new work.
 name: Daily Brief
 
 on:
   schedule:
-    - cron: "15 6 * * *"   # 06:15 UTC every day (06:15 UK winter / 07:15 UK summer); GitHub may start it a little late
+    - cron: "7,37 * * * *"  # every 30 minutes (GitHub may start a run late or skip one)
   workflow_dispatch: {}    # "Run workflow" button for an instant refresh
 
 permissions:
@@ -58,5 +60,9 @@ jobs:
       - name: Notify phone
         if: ${{ env.NTFY_TOPIC != '' }}
         run: |
+          # one notification a day: the first run after 7am UK time
+          H=$(date +%H); [ "$H" -ge 7 ] || exit 0
+          [ -f .brief-cache/notified-$(date +%F) ] && exit 0
+          touch .brief-cache/notified-$(date +%F)
           curl -s -H "Title: DayleeStatCardz Daily Brief" -H "Tags: soccer" -H "Priority: default" \
                --data-binary @out/summary.txt "https://ntfy.sh/${NTFY_TOPIC}" > /dev/null

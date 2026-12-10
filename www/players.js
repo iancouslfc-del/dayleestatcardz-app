@@ -60,8 +60,12 @@ async function plLoad(ids, onProgress) {
   };
   await Promise.all([worker(), worker(), worker()]);
 }
-async function plLineups(id) {
-  if (PL.lineups.has(id)) return PL.lineups.get(id);
+async function plLineups(id, fresh) {
+  PL.luAt ||= new Map();
+  const hit = PL.lineups.get(id);
+  // re-check for team news every 5 minutes until the line-ups are confirmed
+  if (PL.lineups.has(id) && (!fresh || (hit && hit.home && hit.home.confirmed) || Date.now() - (PL.luAt.get(id) || 0) < 5 * 60000)) return hit;
+  PL.luAt.set(id, Date.now());
   let lu = null;
   try { lu = await api("lineups?id=" + id); } catch { lu = null; }
   PL.lineups.set(id, lu);

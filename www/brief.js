@@ -40,8 +40,12 @@ function saveBrief(text) {
   try { if (text.length < 1500000) localStorage.setItem(BRIEF_KEY, text); else localStorage.removeItem(BRIEF_KEY); } catch {}
 }
 
+function briefPrune(d) {
+  if (d && Array.isArray(d.fixtures)) { const cut = Date.now() - 2 * 3600e3; d.fixtures = d.fixtures.filter((f) => Date.parse(f.time) > cut); }
+  return d;
+}
 async function loadBrief(force) {
-  if (BR.data && !force && Date.now() - BR.at < 10 * 60000) return BR.data;
+  if (BR.data && !force && Date.now() - BR.at < 5 * 60000) return briefPrune(BR.data);
   if (!BR.data) { const saved = savedBrief(); if (saved) { BR.data = saved; BR.at = 0; } }
   BR.state = "loading";
   try {
@@ -54,7 +58,7 @@ async function loadBrief(force) {
     BR.data = d; BR.at = Date.now(); BR.state = "ok"; BR.error = null;
     saveBrief(r.body);
   } catch (e) { BR.state = BR.data ? "ok" : "error"; BR.error = e.message; }
-  return BR.data;
+  return briefPrune(BR.data);
 }
 
 const briefAge = (d) => (Date.now() - Date.parse(d.generatedAt)) / 3600e3;
@@ -139,6 +143,8 @@ async function viewBrief() {
   if (BR.error) h += `<div class="note card small">Showing the last saved brief — ${esc(BR.error)}</div>`;
   if (!d.fixtures.length) h += `<div class="card empty">${ICON.ball}<h3>No fixtures in this window</h3><p>Nothing kicks off in the next ${d.hours} hours.</p></div>`;
   if (tips.length) h += `<div class="section-title"><h2>Top team bets</h2><span class="aside">Both sides 70%+</span></div>` + tips.map(({ f, t }, i) => briefTipCard(f, t, i + 1)).join("");
+  const cards = d.fixtures.flatMap((f) => ((f.cm && f.cm.picks) || []).map((p) => ({ f, p }))).sort((a, b) => b.p.points - a.p.points).slice(0, 8);
+  if (cards.length) h += `<div class="section-title"><h2>Yellow Card Method picks</h2><a class="aside link" href="#/slate">all →</a></div>` + cards.map(({ f, p }) => `<a class="card cm-pick-card" href="#/method/${esc(f.comp)}/${esc(f.id)}/${encodeURIComponent(p.pid)}"><div class="bt-fx">${crest(f.home)}${crest(f.away)}<span>${esc(f.home.name)} v ${esc(f.away.name)}</span><em>${kickoff(f.time)}</em></div><div class="cm-pick"><b>${esc(p.name)} to be carded</b><span>${esc(p.team)} · booked ${p.booked}/${p.n} · ${esc(p.conf)} · ref ${esc(f.referee || "TBC")}</span><em>${esc(fracOf(p.backAt) || p.backAt.toFixed(2))}+</em></div></a>`).join("");
   if (props.length) h += `<div class="section-title"><h2>Top player bets</h2><span class="aside">45+ mins · this season</span></div>` + props.map((p) => propCard(p)).join("");
   if (streaks.length) h += `<div class="section-title"><h2>Longest streaks</h2><span class="aside">all games this season</span></div>` + streaks.map((x) => streakRow(x.s, x.line, x.f)).join("");
   if (d.fixtures.length) h += `<div class="section-title"><h2>Every fixture</h2><span class="aside">tap for full stats</span></div>` + d.fixtures.map((f) => fixtureCard({ ...f, comp: f.comp }, true)).join("");

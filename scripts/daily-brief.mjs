@@ -30,6 +30,7 @@ if (!process.env.PITCHAPI_KEY) { console.error("PITCHAPI_KEY is not set. Add it 
 let store = {};
 try { store = JSON.parse(fs.readFileSync(CACHE_FILE, "utf8")); log(`cache: ${Object.keys(store).length} entries`); } catch { log("cache: empty"); }
 for (const k of Object.keys(store)) if (k.startsWith("dsc:c:")) delete store[k]; // league lists & fixtures always fresh
+for (const k of Object.keys(store)) if (k.startsWith("cm:")) delete store[k]; // old card-table format (replaced by cm2:)
 const localStorage = {
   getItem: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
   setItem: (k, v) => { store[k] = String(v); },
@@ -53,14 +54,14 @@ if (process.env.TEST_PROXY) {
 // ---------- load the app's own code in a sandbox ----------
 const noopEl = { addEventListener() {}, classList: { add() {}, remove() {}, toggle() {} }, set innerHTML(_) {}, get innerHTML() { return ""; } };
 const ctx = {
-  console, setTimeout, clearTimeout, fetch: fetchFn, URL, URLSearchParams, localStorage,
+  console, setTimeout, clearTimeout, setInterval: () => 0, clearInterval: () => {}, fetch: fetchFn, URL, URLSearchParams, localStorage,
   CSS: { escape: (s) => s }, location: { hash: "" },
   document: { addEventListener() {}, querySelector: () => noopEl, querySelectorAll: () => [], fonts: [] },
   addEventListener() {}, scrollTo() {},
 };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ["engine.js", "app.js", "players.js"]) {
+for (const f of ["engine.js", "app.js", "players.js", "cardmethod.js"]) {
   let src = fs.readFileSync(path.join(WWW, f), "utf8");
   // the phone keeps ~400 finished matches; the brief keeps far more between runs
   src = src.replace("idx.length > 400", "idx.length > 6000").replace("idx.length > 350", "idx.length > 6000");
@@ -70,6 +71,7 @@ const G = (expr) => vm.runInContext(expr, ctx);
 const api = G("api"), loadDetails = G("loadDetails"), buildTips = G("buildTips"), sideTotals = G("sideTotals");
 const plInit = G("plInit"), plLoad = G("plLoad"), plLineups = G("plLineups"), plIds = G("plIds"), buildPlayerProps = G("buildPlayerProps");
 const S = G("S"), PL = G("PL"), PROP_DEFS = G("PROP_DEFS"), COMPS = G("window.Engine.COMPETITIONS");
+const CMX = G("CM"), cmBuild = G("cmBuild"), cmAnalyse = G("cmAnalyse"), cmWeather = G("cmWeather"), fmtDay = G("fmtDay");
 plInit();
 
 const r2 = (x) => Math.round(x * 10) / 10;
@@ -110,6 +112,69 @@ for (const c of COMPS) {
 fixtures.sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
 if (fixtures.length > MAX_FIX) { brief.errors.push(`Only the first ${MAX_FIX} of ${fixtures.length} fixtures were analysed.`); fixtures = fixtures.slice(0, MAX_FIX); }
 
+// ---------- 2b. card tables for the Card Method: referee & team yellow-card rates per competition ----------
+// Match lists don't name the referee, so every finished league match this season is read once (then kept in
+// the cache forever — finished matches never change). A budget per run spreads the first fill over a few days.
+const CARD_BUDGET = Number(process.env.BRIEF_MAX_NEW_CARD_MATCHES || 900);
+async function pitchRaw(p) {
+  const r = await fetchFn("https://api.pitchapi.dev" + p, { headers: { "X-API-KEY": process.env.PITCHAPI_KEY, Accept: "application/json" } });
+  const body = JSON.parse((await r.text()) || "null");
+  if (r.status !== 200 || body?.error) throw new Error(`HTTP ${r.status} ${body?.error?.message || ""}`.trim());
+  return body?.data;
+}
+const cards = { v: 1, generatedAt: brief.generatedAt, comps: {} };
+{
+  let budget = CARD_BUDGET;
+  const first = [...new Set(fixtures.map((f) => f.comp))];
+  const order = [...first, ...COMPS.map((c) => c.code).filter((c) => !first.includes(c))];
+  for (const code of order) {
+    const ci = compInfo[code];
+    if (!ci || !ci.leagueId) continue;
+    try {
+      const q = "status=played" + (ci.season ? "&season=" + encodeURIComponent(ci.season).replace(/%2F/gi, "/") : "");
+      const list = ((await pitchRaw(`/v1/leagues/${ci.leagueId}/matches?${q}`))?.matches || [])
+        .filter((m) => String(m.status).toLowerCase() === "finished")
+        .sort((a, b) => Date.parse(b.time_utc || b.date) - Date.parse(a.time_utc || a.date));
+      const need = list.filter((m) => !store["cm2:" + m.id]).slice(0, Math.max(0, budget));
+      budget -= need.length;
+      // details saved before fouls were read lack them: fetch those again once
+      for (const m of need) { const d = S.details.get(m.id) || (store["dsc:m:" + m.id] ? JSON.parse(store["dsc:m:" + m.id]) : null); if (d && d.fouls === undefined) { S.details.delete(m.id); delete store["dsc:m:" + m.id]; } }
+      if (need.length) await loadDetails(need.map((m) => m.id), () => {});
+      for (const m of need) {
+        const d = S.details.get(m.id);
+        if (!d || !d.cards || !d.cards.FT) continue;
+        store["cm2:" + m.id] = JSON.stringify({ r: d.referee || null, t: m.time_utc || m.date, h: [m.home_team?.id, m.home_team?.name], a: [m.away_team?.id, m.away_team?.name], y: d.cards.FT.y, rc: d.cards.FT.r, f: d.fouls || null, y1: d.cards.H1 ? d.cards.H1.y : null });
+      }
+      const rows = list.map((m) => { try { return JSON.parse(store["cm2:" + m.id] || "null"); } catch { return null; } }).filter(Boolean);
+      const C = { name: ci.name, season: ci.season || null, listed: list.length, games: rows.length, yc: 0, rc: 0, fo: 0, fn: 0, refs: {}, teams: {} };
+      for (const x of rows) {
+        const y = x.y[0] + x.y[1], fo = x.f ? x.f[0] + x.f[1] : null;
+        C.yc += y; C.rc += x.rc[0] + x.rc[1];
+        if (fo !== null) { C.fo += fo; C.fn++; }
+        if (x.r) {
+          const R = (C.refs[x.r] ||= { n: 0, yc: 0, rc: 0, fo: 0, fn: 0, g5: 0, yh: 0, ya: 0, y1: 0, t1: 0, last: [] });
+          R.n++; R.yc += y; R.rc += x.rc[0] + x.rc[1]; R.yh += x.y[0]; R.ya += x.y[1];
+          if (y >= 5) R.g5++;
+          if (fo !== null) { R.fo += fo; R.fn++; }
+          if (x.y1) { R.y1 += x.y1[0] + x.y1[1]; R.t1 += y; }
+          if (R.last.length < 10) R.last.push([String(x.t).slice(0, 10), x.h[1], x.a[1], y, fo]);
+        }
+        for (const [k, me, op] of [["h", 0, 1], ["a", 1, 0]]) {
+          const tm = k === "h" ? x.h : x.a;
+          const T = (C.teams[tm[0]] ||= { name: tm[1], n: 0, own: 0, opp: 0, hn: 0, hown: 0, hopp: 0, an: 0, aown: 0, aopp: 0, fn: 0, fown: 0, fopp: 0 });
+          T.n++; T.own += x.y[me]; T.opp += x.y[op];
+          T[k + "n"]++; T[k + "own"] += x.y[me]; T[k + "opp"] += x.y[op];
+          if (x.f) { T.fn++; T.fown += x.f[me]; T.fopp += x.f[op]; }
+        }
+      }
+      cards.comps[code] = C;
+      log(`cards ${code}: ${rows.length}/${list.length} matches with card data, ${Object.keys(C.refs).length} referees`);
+    } catch (e) { brief.errors.push(`Card tables ${code}: ${e.message}`); log(`cards ${code}: ERROR ${e.message}`); }
+  }
+}
+
+CMX.tables = cards;
+
 // ---------- 2. analyse each fixture ----------
 let i = 0;
 for (const f of fixtures) {
@@ -137,71 +202,26 @@ for (const f of fixtures) {
     const per = new Map(), topProps = [];
     for (const p of props) { const c = per.get(p.player.id) || 0; if (c >= 2) continue; per.set(p.player.id, c + 1); topProps.push(p); if (topProps.length >= 10) break; }
     const fx = { id: f.id, comp: f.comp };
+    let cm = null;
+    try {
+      const weather = await cmWeather(A.fixture);
+      const X = cmBuild(f.comp, f.id, A, fixtures.filter((x) => fmtDay(x.time) === fmtDay(f.time)).length, weather);
+      const an = cmAnalyse(X);
+      cm = { rating: X.tri.rating, conf: X.tri.conf, reason: X.tri.reason, wx: weather.status || null, wxText: weather.text || weather.reason || null,
+        picks: an.short.map((x) => ({ pid: x.p.id, name: x.p.name, team: x.p.team.name, side: x.p.side, booked: x.p.all.booked, n: x.p.all.cardN,
+          range: x.e.range.map((v) => Math.round(v * 1000) / 1000), backAt: Math.round(x.e.auto[2] * 100) / 100, points: Math.round(x.e.points), coverage: x.e.coverage, conf: x.e.conf, grades: x.e.grades })) };
+    } catch (e) { brief.errors.push(`Card Method ${f.home.name} v ${f.away.name}: ${e.message}`); }
     brief.fixtures.push({
       id: f.id, comp: f.comp, compName: compInfo[f.comp]?.name || f.comp, time: f.time, round: f.round || null,
       home: { id: f.home.id, name: f.home.name, img: f.home.img }, away: { id: f.away.id, name: f.away.name, img: f.away.img },
       referee: A.fixture.referee || null, nHome: A.home.sample.length, nAway: A.away.sample.length,
       tips: tips.slice(0, 8).map(slimTip), small: small.map(slimTip), totals,
-      players: topProps.map(slimProp), streaks: streaksFor(A, fx),
+      players: topProps.map(slimProp), streaks: streaksFor(A, fx), cm, stadium: A.fixture.stadium || null,
     });
     log(`${i}/${fixtures.length} ${f.home.name} v ${f.away.name}: ${tips.length} tips, ${props.length} player lines`);
   } catch (e) {
     brief.errors.push(`${f.home.name} v ${f.away.name}: ${e.message}`);
     log(`${i}/${fixtures.length} ${f.home.name} v ${f.away.name}: ERROR ${e.message}`);
-  }
-}
-
-// ---------- 2b. card tables for the Card Method: referee & team yellow-card rates per competition ----------
-// Match lists don't name the referee, so every finished league match this season is read once (then kept in
-// the cache forever — finished matches never change). A budget per run spreads the first fill over a few days.
-const CARD_BUDGET = Number(process.env.BRIEF_MAX_NEW_CARD_MATCHES || 900);
-async function pitchRaw(p) {
-  const r = await fetchFn("https://api.pitchapi.dev" + p, { headers: { "X-API-KEY": process.env.PITCHAPI_KEY, Accept: "application/json" } });
-  const body = JSON.parse((await r.text()) || "null");
-  if (r.status !== 200 || body?.error) throw new Error(`HTTP ${r.status} ${body?.error?.message || ""}`.trim());
-  return body?.data;
-}
-const cards = { v: 1, generatedAt: brief.generatedAt, comps: {} };
-{
-  let budget = CARD_BUDGET;
-  const first = [...new Set(brief.fixtures.map((f) => f.comp))];
-  const order = [...first, ...COMPS.map((c) => c.code).filter((c) => !first.includes(c))];
-  for (const code of order) {
-    const ci = compInfo[code];
-    if (!ci || !ci.leagueId) continue;
-    try {
-      const q = "status=played" + (ci.season ? "&season=" + encodeURIComponent(ci.season).replace(/%2F/gi, "/") : "");
-      const list = ((await pitchRaw(`/v1/leagues/${ci.leagueId}/matches?${q}`))?.matches || [])
-        .filter((m) => String(m.status).toLowerCase() === "finished")
-        .sort((a, b) => Date.parse(b.time_utc || b.date) - Date.parse(a.time_utc || a.date));
-      const need = list.filter((m) => !store["cm:" + m.id]).slice(0, Math.max(0, budget));
-      budget -= need.length;
-      if (need.length) await loadDetails(need.map((m) => m.id), () => {});
-      for (const m of need) {
-        const d = S.details.get(m.id);
-        if (!d || !d.cards || !d.cards.FT) continue;
-        store["cm:" + m.id] = JSON.stringify({ r: d.referee || null, t: m.time_utc || m.date, h: [m.home_team?.id, m.home_team?.name], a: [m.away_team?.id, m.away_team?.name], y: d.cards.FT.y, rc: d.cards.FT.r });
-      }
-      const rows = list.map((m) => { try { return JSON.parse(store["cm:" + m.id] || "null"); } catch { return null; } }).filter(Boolean);
-      const C = { name: ci.name, season: ci.season || null, listed: list.length, games: rows.length, yc: 0, rc: 0, refs: {}, teams: {} };
-      for (const x of rows) {
-        const y = x.y[0] + x.y[1];
-        C.yc += y; C.rc += x.rc[0] + x.rc[1];
-        if (x.r) {
-          const R = (C.refs[x.r] ||= { n: 0, yc: 0, rc: 0, last: [] });
-          R.n++; R.yc += y; R.rc += x.rc[0] + x.rc[1];
-          if (R.last.length < 10) R.last.push([String(x.t).slice(0, 10), x.h[1], x.a[1], y]);
-        }
-        for (const [k, me, op] of [["h", 0, 1], ["a", 1, 0]]) {
-          const tm = k === "h" ? x.h : x.a;
-          const T = (C.teams[tm[0]] ||= { name: tm[1], n: 0, own: 0, opp: 0, hn: 0, hown: 0, hopp: 0, an: 0, aown: 0, aopp: 0 });
-          T.n++; T.own += x.y[me]; T.opp += x.y[op];
-          T[k + "n"]++; T[k + "own"] += x.y[me]; T[k + "opp"] += x.y[op];
-        }
-      }
-      cards.comps[code] = C;
-      log(`cards ${code}: ${rows.length}/${list.length} matches with card data, ${Object.keys(C.refs).length} referees`);
-    } catch (e) { brief.errors.push(`Card tables ${code}: ${e.message}`); log(`cards ${code}: ERROR ${e.message}`); }
   }
 }
 
