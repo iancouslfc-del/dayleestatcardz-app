@@ -126,7 +126,7 @@ async function viewHot() {
 }
 
 // ---------- Ask AI ----------
-const AI_DEFAULT_URL = ""; // filled in once the free helper server is set up
+const AI_DEFAULT_URL = "https://dayleestatcardz.iancous-lfc.workers.dev"; // the shared free helper (Cloudflare)
 const aiUrl = () => (store.get("aiUrl", "") || AI_DEFAULT_URL).replace(/\/+$/, "");
 function aiBox() {
   const has = !!aiUrl();
