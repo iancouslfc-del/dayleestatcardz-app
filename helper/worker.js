@@ -5,13 +5,16 @@
 //     stays here, so everyone using the app gets AI without a key of their own.
 //  2. Every 30 minutes (Cron Trigger) it starts the GitHub research run, because
 //     GitHub's own timer only fires a few times a day.
-//  Settings → Variables and Secrets:  GEMINI_API_KEY (secret), GH_TOKEN (secret,
+//  Settings → Variables and Secrets:  GEMINI (secret), GITHUB (secret,
 //  fine-grained token with "Actions: read and write" on dayleestatcardz-app).
 // =====================================================================
 const REPO = "iancouslfc-del/dayleestatcardz-app";
 const BRIEF = `https://raw.githubusercontent.com/${REPO}/daily-brief/brief.json`;
 const MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.8-flash"];
 const recent = new Map(); // light per-visitor rate limit (best effort)
+// Accept short secret names too (phone keyboards mangle underscores).
+const geminiKey = (env) => env.GEMINI_API_KEY || env.GEMINI || "";
+const ghToken = (env) => env.GH_TOKEN || env.GITHUB || "";
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" } });
 const low = (k, n, z = 1.2816) => { if (!n) return 0; const p = k / n, z2 = z * z, d = 1 + z2 / n; return Math.max(0, (p + z2 / (2 * n) - z * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n))) / d); };
@@ -30,7 +33,8 @@ function facts(b) {
 }
 
 async function ask(q, env) {
-  if (!env.GEMINI_API_KEY) return { error: "AI key not set on the helper" };
+  const KEY = geminiKey(env);
+  if (!KEY) return { error: "AI key not set on the helper" };
   const b = await (await fetch(BRIEF, { cf: { cacheTtl: 300 } })).json();
   const prompt = `You are DayleeStatCardz, a football betting-stats assistant. Answer the user's question using ONLY the facts below (historical hit rates from our data, updated ${b.generatedAt}). Never invent odds, injuries, news or numbers. If the facts don't cover it, say so. Be direct and specific: name the bet, the record (e.g. 9/10) and why it's strong. Under 160 words. End with "Past hit rates, not guarantees. 18+".
 FACTS:
@@ -38,7 +42,7 @@ ${facts(b)}
 
 QUESTION: ${q}`;
   for (const model of MODELS) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`, {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${KEY}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 400 } }) });
     if (r.status === 429) return { error: "AI is busy — try again in a minute" };
@@ -51,9 +55,9 @@ QUESTION: ${q}`;
 }
 
 async function kick(env) {
-  if (!env.GH_TOKEN) return "no GH_TOKEN";
+  if (!ghToken(env)) return "no GitHub token";
   const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/daily-brief.yml/dispatches`, {
-    method: "POST", headers: { Authorization: `Bearer ${env.GH_TOKEN}`, Accept: "application/vnd.github+json", "User-Agent": "dayleestatcardz-helper" },
+    method: "POST", headers: { Authorization: `Bearer ${ghToken(env)}`, Accept: "application/vnd.github+json", "User-Agent": "dayleestatcardz-helper" },
     body: JSON.stringify({ ref: "main" }) });
   return r.status === 204 ? "started" : "GitHub said " + r.status;
 }
@@ -70,7 +74,7 @@ export default {
       recent.set(ip, Date.now());
       try { return json(await ask(q, env)); } catch (e) { return json({ error: "Helper error: " + e.message }, 500); }
     }
-    if (url.pathname === "/status") return json({ ok: true, ai: !!env.GEMINI_API_KEY, refresh: !!env.GH_TOKEN });
+    if (url.pathname === "/status") return json({ ok: true, ai: !!geminiKey(env), refresh: !!ghToken(env) });
     return json({ ok: true, name: "DayleeStatCardz helper", ask: "/ask?q=What looks hot today?" });
   },
   async scheduled(event, env, ctx) { ctx.waitUntil(kick(env)); },
