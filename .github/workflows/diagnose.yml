@@ -33,7 +33,9 @@ jobs:
           PITCHAPI_KEY: ${{ secrets.PITCHAPI_KEY }}
           DIAG_TEAM: ${{ inputs.team }}
           DIAG_PLAYER: ${{ inputs.player }}
-        run: node scripts/diagnose.mjs
+        run: |
+          node scripts/diagnose.mjs
+          node scripts/ai-probe.mjs | tee -a out-diag/report.txt
       - name: Save the report
         run: |
           cd out-diag
