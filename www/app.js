@@ -369,7 +369,7 @@ async function viewHome() {
       <div class="card note small" style="margin-top:12px"><b>How it works</b><ul><li>Home team: its last 10 <b>home</b> matches. Away team: its last 10 <b>away</b> matches.</li><li>Goals, corners and cards for 1st half, 2nd half and full match.</li><li>Tap any % to see every match behind it.</li></ul></div>`;
     return;
   }
-  root.innerHTML = `<div class="card hero"><h1>Last 10 home.<br>Last 10 away.</h1><p>Real hit rates for goals, corners & cards — tap any % to see every match behind it.</p>
+  root.innerHTML = `<div id="hotStrip"></div><div class="card hero"><h1>Last 10 home.<br>Last 10 away.</h1><p>Real hit rates for goals, corners & cards — tap any % to see every match behind it.</p>
     <div class="hero-stats" id="heroStats"><div class="hero-stat"><div class="n" id="hsLeagues">—</div><div class="l">Leagues</div></div><div class="hero-stat"><div class="n" id="hsFix">—</div><div class="l">Fixtures (21 days)</div></div><div class="hero-stat"><div class="n">0</div><div class="l">Made-up stats</div></div></div></div>
     <div id="briefBanner" style="margin-top:12px"></div>
     <a class="card cm-entry" href="#/slate" style="margin-top:10px"><span class="cm-y">🟨</span><div><b>Card Method</b><span>Yellow-card research: slate triage, players graded, your log</span></div><span class="go">OPEN ${ICON.chev}</span></a>
@@ -379,6 +379,7 @@ async function viewHome() {
     $("#chipsWrap").innerHTML = compChips(S.comp);
     if ($("#hsLeagues")) $("#hsLeagues").textContent = S.comps.length;
     if (typeof briefBanner === "function") briefBanner();
+    if (typeof hotStrip === "function") hotStrip();
   } catch (e) { $("#chipsWrap").innerHTML = ""; $("#fxWrap").innerHTML = errorBox(e, "reload"); return; }
   try {
     const list = await loadFixtures(S.comp);
@@ -855,6 +856,10 @@ async function viewSources() {
     <div class="field"><div class="row"><button class="btn primary" data-action="connect" data-id="${p.id}" style="flex:1">${k[p.id] ? "Save & re-test" : "Connect"}</button>${k[p.id] ? `<button class="btn" data-action="disconnect" data-id="${p.id}">Disconnect</button>` : ""}</div></div>
     <div class="st" id="st-${p.id}">${k[p.id] ? `<span class="muted">Testing connection…</span>` : `Not connected · <a href="${p.get}" target="_blank" rel="noopener">get a free key at ${p.site}</a>`}</div>
   </div>`).join("")}
+  <div class="card provider"><div class="ph"><span class="dot ${store.get("aiUrl", "") ? "" : "off"}"></span><b>AI & refresh helper</b><span class="tag">Optional · free</span></div>
+    <div class="role">Your free Cloudflare helper: answers "Ask" questions with AI for everyone using the app, and keeps the research updating every 30 minutes.</div>
+    <div class="field"><label for="aiUrlIn">Helper address</label><input id="aiUrlIn" placeholder="https://dayleestatcardz.yourname.workers.dev" value="${esc(store.get("aiUrl", ""))}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="field"><button class="btn primary" data-action="saveAiUrl" style="width:100%">Save helper</button></div></div>
   <div class="section-title"><h2>Leagues</h2><span class="aside">Server league used for each</span></div><div id="mapTbl" class="card">${k.pitch ? skeleton(1, 120) : `<p class="muted small" style="padding:12px 14px;margin:0">Connect PitchAPI to see the leagues.</p>`}</div>
   <div class="section-title"><h2>What each statistic comes from</h2></div>
   <div class="card" style="overflow-x:auto"><table class="table"><tr><th>Statistic</th><th>Server</th><th>Periods</th></tr>
@@ -908,6 +913,7 @@ function route() {
   if (parts[0] === "search") { S.route = "search"; return typeof viewAsk === "function" ? viewAsk() : viewSearch(); }
   if (parts[0] === "brief" && typeof viewBrief === "function") { S.route = "brief"; return viewBrief(); }
   if (parts[0] === "method" && parts[1] && parts[2] && typeof viewMethod === "function") { S.route = "method"; return viewMethod(parts[1], parts[2], parts[3] ? decodeURIComponent(parts[3]) : null); }
+  if (parts[0] === "hot" && typeof viewHot === "function") { S.route = "hot"; return viewHot(); }
   if (parts[0] === "slate" && typeof viewSlate === "function") { S.route = "slate"; return viewSlate(); }
   if (parts[0] === "cardlog" && typeof viewCardLog === "function") { S.route = "cardlog"; return viewCardLog(); }
   if (parts[0] === "players") { S.route = "players"; return viewPlayers(); }
@@ -992,11 +998,17 @@ $("#refreshBtn").addEventListener("click", async () => {
 });
 window.addEventListener("hashchange", route);
 document.addEventListener("DOMContentLoaded", route);
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-action=saveAiUrl]"); if (!b) return;
+  const v = (document.getElementById("aiUrlIn").value || "").trim().replace(/\/+$/, "");
+  if (v && !/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(v)) { toast("Paste the https://….workers.dev address"); return; }
+  store.set("aiUrl", v); toast(v ? "Helper saved" : "Helper removed"); viewSources();
+});
 
 // ---------- keep everything current: refresh when the app comes back and every few minutes ----------
 let lastRefresh = Date.now();
 function autoRefresh(reason) {
-  if (["home", "brief", "slate", "search", "cardlog", "players"].includes(S.route) || (S.route === "method" && !/\/method\/[^/]+\/[^/]+\/./.test(location.hash))) {
+  if (["home", "brief", "slate", "search", "cardlog", "players", "hot"].includes(S.route) || (S.route === "method" && !/\/method\/[^/]+\/[^/]+\/./.test(location.hash))) {
     if (typeof BR !== "undefined") BR.at = 0;
     if (typeof CM !== "undefined") CM.at = 0;
     for (const k of Object.keys(S.fixtures || {})) S.fixtures[k].at = 0;

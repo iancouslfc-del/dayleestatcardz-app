@@ -185,7 +185,7 @@ async function viewAsk() {
   const a = askState();
   const lines = (statDef(a.sStat) || { lines: [0.5] }).lines;
   if (!lines.map(String).includes(String(a.sLine))) a.sLine = String(lines[0]);
-  app().innerHTML = seg + `<p class="muted small" style="margin:10px 2px 0">Answers come from today's Daily Brief (${d.fixtures.length} fixtures, updated ${updatedTxt(d)}) — instant, works offline.</p>
+  app().innerHTML = seg + (typeof aiBox === "function" ? aiBox() : "") + `<p class="muted small" style="margin:10px 2px 0">Quick filters below use today's Daily Brief (${d.fixtures.length} fixtures, updated ${updatedTxt(d)}) — instant, works offline.</p>
   <div class="card ask"><div class="aq">Players with
     <select data-ask="sLine">${lines.map((l) => opt(l, (l + 0.5) + "+", a.sLine)).join("")}</select>
     <select data-ask="sStat">${ASK_STATS.map((s) => opt(s, (statDef(s).short || statDef(s).name), a.sStat)).join("")}</select>

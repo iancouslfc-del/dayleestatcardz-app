@@ -51,6 +51,10 @@ if (methodHref) {
   const summary = await page.evaluate(() => ({ ref: document.querySelector("#refWatch")?.innerText.slice(0, 400), answer: document.querySelector(".cm-answer")?.innerText }));
   say("referee watch:", JSON.stringify(summary.ref));
 }
+await shot("08-hot", "#/hot", 6000);
+await page.goto(base + "#/search"); await settle(5000);
+await page.evaluate(() => typeof aiAsk === "function" && aiAsk("What looks hot today?")); await page.waitForTimeout(4000);
+await page.screenshot({ path: path.join(OUT, "09-ask.png"), fullPage: true }); say("shot 09-ask");
 await shot("06-brief", "#/brief", 6000);
 await shot("07-cardlog", "#/cardlog", 6000);
 for (const r of (process.env.UI_ROUTES || "").split(",").filter(Boolean)) await shot("x-" + r.replace(/[^a-z0-9]+/gi, "-"), r, 12000);

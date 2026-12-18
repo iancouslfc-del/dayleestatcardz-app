@@ -101,6 +101,7 @@ public class MainActivity extends Activity {
 
     private static boolean allowed(String host) {
         for (String h : ALLOWED_HOSTS) if (h.equalsIgnoreCase(host)) return true;
+        if (host != null && host.toLowerCase().endsWith(".workers.dev")) return true; // the user's own free helper server
         return false;
     }
 

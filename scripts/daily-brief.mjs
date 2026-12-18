@@ -61,7 +61,7 @@ const ctx = {
 };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ["engine.js", "app.js", "players.js", "cardmethod.js"]) {
+for (const f of ["engine.js", "app.js", "players.js", "cardmethod.js", "hotpicks.js"]) {
   let src = fs.readFileSync(path.join(WWW, f), "utf8");
   // the phone keeps ~400 finished matches; the brief keeps far more between runs
   src = src.replace("idx.length > 400", "idx.length > 6000").replace("idx.length > 350", "idx.length > 6000");
@@ -224,6 +224,33 @@ for (const f of fixtures) {
     brief.errors.push(`${f.home.name} v ${f.away.name}: ${e.message}`);
     log(`${i}/${fixtures.length} ${f.home.name} v ${f.away.name}: ERROR ${e.message}`);
   }
+}
+
+// ---------- 2c. AI notes (optional): a free Gemini key in the GEMINI_API_KEY secret writes "why it's hot"
+// for the top picks and a short summary. Everyone using the app sees them; nobody else needs a key.
+if (process.env.GEMINI_API_KEY && brief.fixtures.length) {
+  try {
+    const hot = G("hotPicks")(brief), mix = G("hpMix")(hot).slice(0, 16), why = G("hpWhy");
+    const lines = mix.map((p, i) => `${i + 1}. [${p.key}] ${p.fx} (${new Date(p.f.time).toUTCString().slice(0, 22)} UTC) — ${p.type === "team" ? p.title + " · " + p.sub : p.who + " (" + p.sub + "): " + p.title} — ${p.hits}/${p.n}, heat ${p.heat}. Facts: ${why(p)}`);
+    const prompt = `You are DayleeStatCardz, a football stats assistant. Below are today's strongest historical trends from our own data. Using ONLY these facts (never invent injuries, odds, news or numbers), return JSON {"summary": string, "why": {key: string}}.
+summary: 3-4 punchy sentences on what looks hottest today and why, naming players/teams and their hit records.
+why: for EVERY key in square brackets, one plain-English sentence (max 30 words) explaining why that trend is strong, quoting its record. Remind nobody of anything else. No guarantees, no advice to stake.
+${lines.join("\n")}`;
+    let ai = null;
+    for (const model of ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.8-flash"]) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.4 } }) });
+      const j = await r.json().catch(() => null);
+      const txt = j?.candidates?.[0]?.content?.parts?.map((x) => x.text).join("") || "";
+      if (r.status === 200 && txt) { try { ai = JSON.parse(txt.replace(/^```json|```$/g, "")); ai.model = model; break; } catch {} }
+      log(`AI ${model}: ${r.status} ${j?.error?.message?.slice(0, 120) || ""}`);
+    }
+    if (ai && ai.summary) {
+      const keys = new Set(mix.map((p) => p.key));
+      brief.ai = { summary: String(ai.summary).slice(0, 900), why: Object.fromEntries(Object.entries(ai.why || {}).filter(([k]) => keys.has(k)).map(([k, v]) => [k, String(v).slice(0, 300)])), model: ai.model, at: new Date().toISOString() };
+      log(`AI notes: ${Object.keys(brief.ai.why).length} picks explained`);
+    }
+  } catch (e) { brief.errors.push("AI notes: " + e.message); }
 }
 
 // ---------- 3. write (packed: each picture listed once, game rows as short arrays) ----------
