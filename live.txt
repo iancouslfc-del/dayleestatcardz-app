@@ -1,0 +1,1417 @@
+leagues checked: 20
+next fixtures: 12:00 Karlsruher SC v Dynamo Dresden (2. Bundesliga) not_started | 12:00 St. Pauli v Hertha BSC (2. Bundesliga) not_started | 12:00 Wolfsburg v Arminia Bielefeld (2. Bundesliga) not_started | 12:30 Bristol City v Cardiff City (Championship) not_started | 12:30 Millwall v Charlton Athletic (Championship) not_started | 12:30 Birmingham City v West Ham United (Championship) not_started
+waiting 55 min for Karlsruher SC v Dynamo Dresden
+
+=== LIVE Karlsruher SC v Dynamo Dresden · HTTP 200
+{
+ "match_id": "m_3bgq3n",
+ "status": "started",
+ "live": true,
+ "clock": {
+  "period": "1H",
+  "minute": 13,
+  "added": 0,
+  "display": "13'",
+  "elapsed_seconds": 813
+ },
+ "score_home": 0,
+ "score_away": 1,
+ "home_team": {
+  "id": "t_02hZiN",
+  "name": "Karlsruher SC",
+  "image_url": "https://cdn.pitchapi.dev/images/teams/3c67c4c2b361bd447016132374a80d21e6eee7e601d5a37db5c2f5535f81752e.webp"
+ },
+ "away_team": {
+  "id": "t_2BupXk",
+  "name": "Dynamo Dresden",
+  "image_url": "https://cdn.pitchapi.dev/images/teams/1ba09a11987eda6142c54444825a896e778bc3dcf8da35800496c996a4224955.webp"
+ },
+ "lineups": {
+  "home": {
+   "formation": "4-2-3-1",
+   "confirmed": true,
+   "coach": {
+    "name": "Maximilian Senft"
+   },
+   "starters": [
+    {
+     "player_id": "p_1lqAQR",
+     "name": "Hans Christian Bernat",
+     "shirt_number": "1",
+     "position_id": 11,
+     "is_captain": false,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 6.06
+      },
+      {
+       "key": "accurate_passes",
+       "title": "Accurate passes",
+       "type": "fractionWithPercentage",
+       "value": 6,
+       "total": 7
+      },
+      {
+       "key": "saves",
+       "title": "Saves",
+       "type": "integer",
+       "value": 1
+      },
+      "…(13 items)"
+     ]
+    },
+    {
+     "player_id": "p_3fbL40",
+     "name": "Rafael Pinto Pedrosa",
+     "shirt_number": "36",
+     "position_id": 32,
+     "is_captain": false,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 5.69
+      },
+      {
+       "key": "expected_assists",
+       "title": "Expected assists (xA)",
+       "type": "double",
+       "value": 0.01
+      },
+      {
+       "key": "xg_and_xa",
+       "title": "xG + xA",
+       "type": "double",
+       "value": 0.01
+      },
+      "…(7 items)"
+     ]
+    },
+    {
+     "player_id": "p_0l5WiL",
+     "name": "Paul Scholl",
+     "shirt_number": "15",
+     "position_id": 34,
+     "is_captain": false,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 5.67
+      },
+      {
+       "key": "accurate_passes",
+       "title": "Accurate passes",
+       "type": "fractionWithPercentage",
+       "value": 13,
+       "total": 15
+      },
+      {
+       "key": "touches",
+       "title": "Touches",
+       "type": "integer",
+       "value": 18
+      },
+      "…(10 items)"
+     ]
+    },
+    "…(11 items)"
+   ],
+   "subs": [
+    {
+     "player_id": "p_15vqA0",
+     "name": "Robin Himmelmann",
+     "shirt_number": "30",
+     "position_id": null,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    {
+     "player_id": "p_28FghV",
+     "name": "Christoph Kobald",
+     "shirt_number": "22",
+     "position_id": 1,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    {
+     "player_id": "p_1nudCk",
+     "name": "Héliton",
+     "shirt_number": "4",
+     "position_id": 1,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    "…(9 items)"
+   ]
+  },
+  "away": {
+   "formation": "4-2-3-1",
+   "confirmed": true,
+   "coach": {
+    "name": "Thomas Stamm"
+   },
+   "starters": [
+    {
+     "player_id": "p_3fiR3J",
+     "name": "Lennart Grill",
+     "shirt_number": "22",
+     "position_id": 11,
+     "is_captain": false,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 6.05
+      },
+      {
+       "key": "accurate_passes",
+       "title": "Accurate passes",
+       "type": "fractionWithPercentage",
+       "value": 6,
+       "total": 8
+      },
+      {
+       "key": "touches",
+       "title": "Touches",
+       "type": "integer",
+       "value": 8
+      },
+      "…(5 items)"
+     ]
+    },
+    {
+     "player_id": "p_2xVwPE",
+     "name": "Jonas Sterner",
+     "shirt_number": "32",
+     "position_id": 32,
+     "is_captain": false,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 6.34
+      },
+      {
+       "key": "accurate_passes",
+       "title": "Accurate passes",
+       "type": "fractionWithPercentage",
+       "value": 5,
+       "total": 9
+      },
+      {
+       "key": "touches",
+       "title": "Touches",
+       "type": "integer",
+       "value": 14
+      },
+      "…(13 items)"
+     ]
+    },
+    {
+     "player_id": "p_3Rfp7N",
+     "name": "Nicolai Rapp",
+     "shirt_number": "6",
+     "position_id": 34,
+     "is_captain": false,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 5.98
+      },
+      {
+       "key": "accurate_passes",
+       "title": "Accurate passes",
+       "type": "fractionWithPercentage",
+       "value": 9,
+       "total": 10
+      },
+      {
+       "key": "touches",
+       "title": "Touches",
+       "type": "integer",
+       "value": 11
+      },
+      "…(9 items)"
+     ]
+    },
+    "…(11 items)"
+   ],
+   "subs": [
+    {
+     "player_id": "p_1n0dKG",
+     "name": "Tim Schreiber",
+     "shirt_number": "1",
+     "position_id": null,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    {
+     "player_id": "p_4JcFdf",
+     "name": "Ahmet Muhamedbegović",
+     "shirt_number": "17",
+     "position_id": 1,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    {
+     "player_id": "p_2xP79o",
+     "name": "Lukas Boeder",
+     "shirt_number": "29",
+     "position_id": 1,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    "…(9 items)"
+   ]
+  }
+ },
+ "on_pitch": {
+  "home": [
+   {
+    "player_id": "p_1lqAQR",
+    "name": "Hans Christian Bernat",
+    "shirt_number": "1",
+    "position_id": 11,
+    "is_captain": false,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   {
+    "player_id": "p_3fbL40",
+    "name": "Rafael Pinto Pedrosa",
+    "shirt_number": "36",
+    "position_id": 32,
+    "is_captain": false,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   {
+    "player_id": "p_0l5WiL",
+    "name": "Paul Scholl",
+    "shirt_number": "15",
+    "position_id": 34,
+    "is_captain": false,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   "…(11 items)"
+  ],
+  "away": [
+   {
+    "player_id": "p_3fiR3J",
+    "name": "Lennart Grill",
+    "shirt_number": "22",
+    "position_id": 11,
+    "is_captain": false,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   {
+    "player_id": "p_2xVwPE",
+    "name": "Jonas Sterner",
+    "shirt_number": "32",
+    "position_id": 32,
+    "is_captain": false,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   {
+    "player_id": "p_3Rfp7N",
+    "name": "Nicolai Rapp",
+    "shirt_number": "6",
+    "position_id": 34,
+    "is_captain": false,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   "…(11 items)"
+  ]
+ },
+ "events": [
+  {
+   "type": "goal",
+   "minute": 9,
+   "added": 0,
+   "team_id": "t_2BupXk",
+   "player": {
+    "player_id": "p_1zWS9H",
+    "name": "Vincent Vermeij"
+   },
+   "assist": {
+    "player_id": "p_01sIlC",
+    "name": "assist by Robert Wagner"
+   },
+   "player_in": null,
+   "player_out": null,
+   "score_home": 0,
+   "score_away": 1,
+   "detail": null
+  }
+ ],
+ "stats": [
+  {
+   "group": "Top stats",
+   "key": "BallPossesion",
+   "title": "Ball possession",
+   "home": "49",
+   "away": "51",
+   "format_type": "integer"
+  },
+  {
+   "group": "Top stats",
+   "key": "expected_goals",
+   "title": "Expected goals (xG)",
+   "home": "0.08",
+   "away": "1.03",
+   "format_type": "double"
+  },
+  {
+   "group": "Top stats",
+   "key": "total_shots",
+   "title": "Total shots",
+   "home": "2",
+   "away": "3",
+   "format_type": "integer"
+  },
+  "…(32 items)"
+ ],
+ "stats_halves": {
+  "first": [
+   {
+    "group": "Top stats",
+    "key": "BallPossesion",
+    "title": "Ball possession",
+    "home": "49",
+    "away": "51",
+    "format_type": "integer"
+   },
+   {
+    "group": "Top stats",
+    "key": "expected_goals",
+    "title": "Expected goals (xG)",
+    "home": "0.08",
+    "away": "1.03",
+    "format_type": "double"
+   },
+   {
+    "group": "Top stats",
+    "key": "total_shots",
+    "title": "Total shots",
+    "home": "2",
+    "away": "3",
+    "format_type": "integer"
+   },
+   "…(32 items)"
+  ]
+ },
+ "fetched_at": "2026-12-19T12:13:53Z",
+ "age_seconds": 7,
+ "stale": false
+}
+summary status: not_started score  
+stats endpoint during live: HTTP 200 {"data":{"match_id":"m_3bgq3n","home_team":{"id":"t_02hZiN","name":"Karlsruher SC","image_url":"https://cdn.pitchapi.dev/images/teams/3c67c4c2b361bd447016132374a80d21e6eee7e601d5a37db5c2f5535f81752e.webp"},"away_team":{"id":"t_2BupXk","name":"Dynamo Dresden","image_url":"https://cdn.pitchapi.dev/images/teams/1ba09a11987eda6142c54444825a896e778bc3dcf8da35800496c996a4224955.webp"},"periods":[]}}
+
+
+=== LIVE St. Pauli v Hertha BSC · HTTP 200
+{
+ "match_id": "m_1QaLBJ",
+ "status": "started",
+ "live": true,
+ "clock": {
+  "period": "1H",
+  "minute": 13,
+  "added": 0,
+  "display": "13'",
+  "elapsed_seconds": 807
+ },
+ "score_home": 0,
+ "score_away": 1,
+ "home_team": {
+  "id": "t_0U19Vd",
+  "name": "St. Pauli",
+  "image_url": "https://cdn.pitchapi.dev/images/teams/599a26b71e88646e4d81de7ef3b9c3790d47f36c4ac65e504261441ef02a99d4.webp"
+ },
+ "away_team": {
+  "id": "t_1BuK6R",
+  "name": "Hertha BSC",
+  "image_url": "https://cdn.pitchapi.dev/images/teams/df11138b054cb0ae84b940bf58117923d3e117d34b213303839958707599fa20.webp"
+ },
+ "lineups": {
+  "home": {
+   "formation": "3-4-1-2",
+   "confirmed": true,
+   "coach": {
+    "name": "Marcel Rapp"
+   },
+   "starters": [
+    {
+     "player_id": "p_4BIeFl",
+     "name": "Ben Alexander Voll",
+     "shirt_number": "1",
+     "position_id": 11,
+     "is_captain": false,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 6.63
+      },
+      {
+       "key": "accurate_passes",
+       "title": "Accurate passes",
+       "type": "fractionWithPercentage",
+       "value": 2,
+       "total": 5
+      },
+      {
+       "key": "saves",
+       "title": "Saves",
+       "type": "integer",
+       "value": 4
+      },
+      "…(13 items)"
+     ]
+    },
+    {
+     "player_id": "p_4CBzcn",
+     "name": "David Nemeth",
+     "shirt_number": "4",
+     "position_id": 33,
+     "is_captain": true,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 5.65
+      },
+      {
+       "key": "accurate_passes",
+       "title": "Accurate passes",
+       "type": "fractionWithPercentage",
+       "value": 3,
+       "total": 3
+      },
+      {
+       "key": "touches",
+       "title": "Touches",
+       "type": "integer",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "player_id": "p_39ldv7",
+     "name": "Marcus Mathisen",
+     "shirt_number": "6",
+     "position_id": 35,
+     "is_captain": false,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 5.57
+      },
+      {
+       "key": "accurate_passes",
+       "title": "Accurate passes",
+       "type": "fractionWithPercentage",
+       "value": 9,
+       "total": 11
+      },
+      {
+       "key": "touches",
+       "title": "Touches",
+       "type": "integer",
+       "value": 13
+      },
+      "…(8 items)"
+     ]
+    },
+    "…(11 items)"
+   ],
+   "subs": [
+    {
+     "player_id": "p_22B7zp",
+     "name": "Dimitar Mitov",
+     "shirt_number": "33",
+     "position_id": null,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    {
+     "player_id": "p_09ve51",
+     "name": "Rony Jansson",
+     "shirt_number": "2",
+     "position_id": 1,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    {
+     "player_id": "p_2QPq4p",
+     "name": "Lars Ritzka",
+     "shirt_number": "21",
+     "position_id": 1,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    "…(9 items)"
+   ]
+  },
+  "away": {
+   "formation": "4-2-3-1",
+   "confirmed": true,
+   "coach": {
+    "name": "Stefan Leitl"
+   },
+   "starters": [
+    {
+     "player_id": "p_3HmZ3f",
+     "name": "Marius Gersbeck",
+     "shirt_number": "35",
+     "position_id": 11,
+     "is_captain": false,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 6.05
+      },
+      {
+       "key": "accurate_passes",
+       "title": "Accurate passes",
+       "type": "fractionWithPercentage",
+       "value": 6,
+       "total": 7
+      },
+      {
+       "key": "touches",
+       "title": "Touches",
+       "type": "integer",
+       "value": 8
+      },
+      "…(6 items)"
+     ]
+    },
+    {
+     "player_id": "p_1ELbbs",
+     "name": "Julian Eitschberger",
+     "shirt_number": "2",
+     "position_id": 32,
+     "is_captain": false,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 6.33
+      },
+      {
+       "key": "expected_goals",
+       "title": "Expected goals (xG)",
+       "type": "double",
+       "value": 0.06
+      },
+      {
+       "key": "expected_goals_non_penalty",
+       "title": "xG Non-penalty",
+       "type": "double",
+       "value": 0.06
+      },
+      "…(14 items)"
+     ]
+    },
+    {
+     "player_id": "p_2eAWzz",
+     "name": "Linus Gechter",
+     "shirt_number": "44",
+     "position_id": 34,
+     "is_captain": false,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 6.45
+      },
+      {
+       "key": "accurate_passes",
+       "title": "Accurate passes",
+       "type": "fractionWithPercentage",
+       "value": 14,
+       "total": 15
+      },
+      {
+       "key": "touches",
+       "title": "Touches",
+       "type": "integer",
+       "value": 16
+      },
+      "…(10 items)"
+     ]
+    },
+    "…(11 items)"
+   ],
+   "subs": [
+    {
+     "player_id": "p_1QQ50b",
+     "name": "Tim Goller",
+     "shirt_number": "43",
+     "position_id": null,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    {
+     "player_id": "p_3TrP5u",
+     "name": "Pascal Klemens",
+     "shirt_number": "41",
+     "position_id": 1,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    {
+     "player_id": "p_11J5pB",
+     "name": "Márton Dárdai",
+     "shirt_number": "31",
+     "position_id": 1,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    "…(9 items)"
+   ]
+  }
+ },
+ "on_pitch": {
+  "home": [
+   {
+    "player_id": "p_4BIeFl",
+    "name": "Ben Alexander Voll",
+    "shirt_number": "1",
+    "position_id": 11,
+    "is_captain": false,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   {
+    "player_id": "p_4CBzcn",
+    "name": "David Nemeth",
+    "shirt_number": "4",
+    "position_id": 33,
+    "is_captain": true,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   {
+    "player_id": "p_39ldv7",
+    "name": "Marcus Mathisen",
+    "shirt_number": "6",
+    "position_id": 35,
+    "is_captain": false,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   "…(11 items)"
+  ],
+  "away": [
+   {
+    "player_id": "p_3HmZ3f",
+    "name": "Marius Gersbeck",
+    "shirt_number": "35",
+    "position_id": 11,
+    "is_captain": false,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   {
+    "player_id": "p_1ELbbs",
+    "name": "Julian Eitschberger",
+    "shirt_number": "2",
+    "position_id": 32,
+    "is_captain": false,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   {
+    "player_id": "p_2eAWzz",
+    "name": "Linus Gechter",
+    "shirt_number": "44",
+    "position_id": 34,
+    "is_captain": false,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   "…(11 items)"
+  ]
+ },
+ "events": [
+  {
+   "type": "goal",
+   "minute": 7,
+   "added": 0,
+   "team_id": "t_1BuK6R",
+   "player": {
+    "player_id": "p_4SBuOu",
+    "name": "Sebastian Grønning"
+   },
+   "assist": null,
+   "player_in": null,
+   "player_out": null,
+   "score_home": 0,
+   "score_away": 1,
+   "detail": null
+  }
+ ],
+ "stats": [
+  {
+   "group": "Top stats",
+   "key": "BallPossesion",
+   "title": "Ball possession",
+   "home": "41",
+   "away": "59",
+   "format_type": "integer"
+  },
+  {
+   "group": "Top stats",
+   "key": "expected_goals",
+   "title": "Expected goals (xG)",
+   "home": "0.00",
+   "away": "0.93",
+   "format_type": "double"
+  },
+  {
+   "group": "Top stats",
+   "key": "total_shots",
+   "title": "Total shots",
+   "home": "0",
+   "away": "6",
+   "format_type": "integer"
+  },
+  "…(32 items)"
+ ],
+ "stats_halves": {
+  "first": [
+   {
+    "group": "Top stats",
+    "key": "BallPossesion",
+    "title": "Ball possession",
+    "home": "41",
+    "away": "59",
+    "format_type": "integer"
+   },
+   {
+    "group": "Top stats",
+    "key": "expected_goals",
+    "title": "Expected goals (xG)",
+    "home": "0.00",
+    "away": "0.93",
+    "format_type": "double"
+   },
+   {
+    "group": "Top stats",
+    "key": "total_shots",
+    "title": "Total shots",
+    "home": "0",
+    "away": "6",
+    "format_type": "integer"
+   },
+   "…(32 items)"
+  ]
+ },
+ "fetched_at": "2026-12-19T12:13:49Z",
+ "age_seconds": 11,
+ "stale": true
+}
+summary status: not_started score  
+stats endpoint during live: HTTP 200 {"data":{"match_id":"m_1QaLBJ","home_team":{"id":"t_0U19Vd","name":"St. Pauli","image_url":"https://cdn.pitchapi.dev/images/teams/599a26b71e88646e4d81de7ef3b9c3790d47f36c4ac65e504261441ef02a99d4.webp"},"away_team":{"id":"t_1BuK6R","name":"Hertha BSC","image_url":"https://cdn.pitchapi.dev/images/teams/df11138b054cb0ae84b940bf58117923d3e117d34b213303839958707599fa20.webp"},"periods":[]}}
+
+
+=== LIVE Wolfsburg v Arminia Bielefeld · HTTP 200
+{
+ "match_id": "m_1N7tly",
+ "status": "started",
+ "live": true,
+ "clock": {
+  "period": "1H",
+  "minute": 13,
+  "added": 0,
+  "display": "13'",
+  "elapsed_seconds": 814
+ },
+ "score_home": 0,
+ "score_away": 0,
+ "home_team": {
+  "id": "t_2lPgUL",
+  "name": "Wolfsburg",
+  "image_url": "https://cdn.pitchapi.dev/images/teams/e5d74e31b33e5b27a82dfe4b930e1222f4d7c2d96dc04e1ff30ac9dc6a18b2c6.webp"
+ },
+ "away_team": {
+  "id": "t_1hQmSG",
+  "name": "Arminia Bielefeld",
+  "image_url": "https://cdn.pitchapi.dev/images/teams/a50c7783b3ef6e286aeeddb0dcdd7b529151f8f24b3544d91d802bd465042636.webp"
+ },
+ "lineups": {
+  "home": {
+   "formation": "4-2-3-1",
+   "confirmed": true,
+   "coach": {
+    "name": "Tobias Strobl"
+   },
+   "starters": [
+    {
+     "player_id": "p_0zCfJl",
+     "name": "Timon Wellenreuther",
+     "shirt_number": "1",
+     "position_id": 11,
+     "is_captain": false,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 5.85
+      },
+      {
+       "key": "accurate_passes",
+       "title": "Accurate passes",
+       "type": "fractionWithPercentage",
+       "value": 3,
+       "total": 4
+      },
+      {
+       "key": "touches",
+       "title": "Touches",
+       "type": "integer",
+       "value": 6
+      },
+      "…(6 items)"
+     ]
+    },
+    {
+     "player_id": "p_3Q7XgS",
+     "name": "Kilian Fischer",
+     "shirt_number": "2",
+     "position_id": 32,
+     "is_captain": false,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 6.04
+      },
+      {
+       "key": "expected_assists",
+       "title": "Expected assists (xA)",
+       "type": "double",
+       "value": 0.02
+      },
+      {
+       "key": "xg_and_xa",
+       "title": "xG + xA",
+       "type": "double",
+       "value": 0.02
+      },
+      "…(14 items)"
+     ]
+    },
+    {
+     "player_id": "p_0JGfs1",
+     "name": "Hauke Wahl",
+     "shirt_number": "6",
+     "position_id": 34,
+     "is_captain": true,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 6.27
+      },
+      {
+       "key": "expected_assists",
+       "title": "Expected assists (xA)",
+       "type": "double",
+       "value": 0.01
+      },
+      {
+       "key": "xg_and_xa",
+       "title": "xG + xA",
+       "type": "double",
+       "value": 0.01
+      },
+      "…(12 items)"
+     ]
+    },
+    "…(11 items)"
+   ],
+   "subs": [
+    {
+     "player_id": "p_1EZGid",
+     "name": "Jakub Zieliński",
+     "shirt_number": "30",
+     "position_id": null,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    {
+     "player_id": "p_2dZGhn",
+     "name": "Joakim Mæhle",
+     "shirt_number": "21",
+     "position_id": 1,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    {
+     "player_id": "p_3fcXtQ",
+     "name": "Jonas Adjetey",
+     "shirt_number": "18",
+     "position_id": 1,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    "…(9 items)"
+   ]
+  },
+  "away": {
+   "formation": "3-4-3",
+   "confirmed": true,
+   "coach": {
+    "name": "Oliver Kirch"
+   },
+   "starters": [
+    {
+     "player_id": "p_3owI1Y",
+     "name": "Jonas Thomas Kersken",
+     "shirt_number": "1",
+     "position_id": 11,
+     "is_captain": false,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 5.99
+      },
+      {
+       "key": "accurate_passes",
+       "title": "Accurate passes",
+       "type": "fractionWithPercentage",
+       "value": 0,
+       "total": 7
+      },
+      {
+       "key": "saves",
+       "title": "Saves",
+       "type": "integer",
+       "value": 1
+      },
+      "…(10 items)"
+     ]
+    },
+    {
+     "player_id": "p_2ncLFU",
+     "name": "Maximilian Bauer",
+     "shirt_number": "5",
+     "position_id": 33,
+     "is_captain": true,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 5.96
+      },
+      {
+       "key": "accurate_passes",
+       "title": "Accurate passes",
+       "type": "fractionWithPercentage",
+       "value": 3,
+       "total": 5
+      },
+      {
+       "key": "touches",
+       "title": "Touches",
+       "type": "integer",
+       "value": 6
+      },
+      "…(5 items)"
+     ]
+    },
+    {
+     "player_id": "p_1CD9tW",
+     "name": "Stefano Russo",
+     "shirt_number": "21",
+     "position_id": 35,
+     "is_captain": false,
+     "status": "on_pitch",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null,
+     "stats": [
+      {
+       "key": "rating_title",
+       "title": "Rating",
+       "type": "double",
+       "value": 6.18
+      },
+      {
+       "key": "accurate_passes",
+       "title": "Accurate passes",
+       "type": "fractionWithPercentage",
+       "value": 7,
+       "total": 7
+      },
+      {
+       "key": "touches",
+       "title": "Touches",
+       "type": "integer",
+       "value": 9
+      },
+      "…(9 items)"
+     ]
+    },
+    "…(11 items)"
+   ],
+   "subs": [
+    {
+     "player_id": "p_0pKwuY",
+     "name": "Leo Oppermann",
+     "shirt_number": "18",
+     "position_id": null,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    {
+     "player_id": "p_2ljhyB",
+     "name": "Leon Schneider",
+     "shirt_number": "23",
+     "position_id": 1,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    {
+     "player_id": "p_0NDuZ7",
+     "name": "Felix Hagmann",
+     "shirt_number": "2",
+     "position_id": 1,
+     "is_captain": false,
+     "status": "bench",
+     "subbed_off_minute": null,
+     "subbed_on_minute": null,
+     "red_card_minute": null
+    },
+    "…(9 items)"
+   ]
+  }
+ },
+ "on_pitch": {
+  "home": [
+   {
+    "player_id": "p_0zCfJl",
+    "name": "Timon Wellenreuther",
+    "shirt_number": "1",
+    "position_id": 11,
+    "is_captain": false,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   {
+    "player_id": "p_3Q7XgS",
+    "name": "Kilian Fischer",
+    "shirt_number": "2",
+    "position_id": 32,
+    "is_captain": false,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   {
+    "player_id": "p_0JGfs1",
+    "name": "Hauke Wahl",
+    "shirt_number": "6",
+    "position_id": 34,
+    "is_captain": true,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   "…(11 items)"
+  ],
+  "away": [
+   {
+    "player_id": "p_3owI1Y",
+    "name": "Jonas Thomas Kersken",
+    "shirt_number": "1",
+    "position_id": 11,
+    "is_captain": false,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   {
+    "player_id": "p_2ncLFU",
+    "name": "Maximilian Bauer",
+    "shirt_number": "5",
+    "position_id": 33,
+    "is_captain": true,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   {
+    "player_id": "p_1CD9tW",
+    "name": "Stefano Russo",
+    "shirt_number": "21",
+    "position_id": 35,
+    "is_captain": false,
+    "status": "on_pitch",
+    "subbed_off_minute": null,
+    "subbed_on_minute": null,
+    "red_card_minute": null
+   },
+   "…(11 items)"
+  ]
+ },
+ "events": [],
+ "stats": [
+  {
+   "group": "Top stats",
+   "key": "BallPossesion",
+   "title": "Ball possession",
+   "home": "68",
+   "away": "32",
+   "format_type": "integer"
+  },
+  {
+   "group": "Top stats",
+   "key": "expected_goals",
+   "title": "Expected goals (xG)",
+   "home": "0.22",
+   "away": "0.02",
+   "format_type": "double"
+  },
+  {
+   "group": "Top stats",
+   "key": "total_shots",
+   "title": "Total shots",
+   "home": "5",
+   "away": "1",
+   "format_type": "integer"
+  },
+  "…(32 items)"
+ ],
+ "stats_halves": {
+  "first": [
+   {
+    "group": "Top stats",
+    "key": "BallPossesion",
+    "title": "Ball possession",
+    "home": "68",
+    "away": "32",
+    "format_type": "integer"
+   },
+   {
+    "group": "Top stats",
+    "key": "expected_goals",
+    "title": "Expected goals (xG)",
+    "home": "0.22",
+    "away": "0.02",
+    "format_type": "double"
+   },
+   {
+    "group": "Top stats",
+    "key": "total_shots",
+    "title": "Total shots",
+    "home": "5",
+    "away": "1",
+    "format_type": "integer"
+   },
+   "…(32 items)"
+  ]
+ },
+ "fetched_at": "2026-12-19T12:13:56Z",
+ "age_seconds": 4,
+ "stale": false
+}
+summary status: not_started score  
+stats endpoint during live: HTTP 200 {"data":{"match_id":"m_1N7tly","home_team":{"id":"t_2lPgUL","name":"Wolfsburg","image_url":"https://cdn.pitchapi.dev/images/teams/e5d74e31b33e5b27a82dfe4b930e1222f4d7c2d96dc04e1ff30ac9dc6a18b2c6.webp"},"away_team":{"id":"t_1hQmSG","name":"Arminia Bielefeld","image_url":"https://cdn.pitchapi.dev/images/teams/a50c7783b3ef6e286aeeddb0dcdd7b529151f8f24b3544d91d802bd465042636.webp"},"periods":[]}}
+
+league 2. Bundesliga status=live: HTTP 400 0 matches {"error":{"code":"INVALID_PARAMETER","message":"invalid status, expected one of: played, upcoming, all"}}
+
+league 2. Bundesliga status=started: HTTP 400 0 matches {"error":{"code":"INVALID_PARAMETER","message":"invalid status, expected one of: played, upcoming, all"}}
+
+league 2. Bundesliga status=inplay: HTTP 400 0 matches {"error":{"code":"INVALID_PARAMETER","message":"invalid status, expected one of: played, upcoming, all"}}
+
+league Bundesliga status=live: HTTP 400 0 matches {"error":{"code":"INVALID_PARAMETER","message":"invalid status, expected one of: played, upcoming, all"}}
+
+league Bundesliga status=started: HTTP 400 0 matches {"error":{"code":"INVALID_PARAMETER","message":"invalid status, expected one of: played, upcoming, all"}}
+
+league Bundesliga status=inplay: HTTP 400 0 matches {"error":{"code":"INVALID_PARAMETER","message":"invalid status, expected one of: played, upcoming, all"}}
+
+league Bundesliga status=live: HTTP 400 0 matches {"error":{"code":"INVALID_PARAMETER","message":"invalid status, expected one of: played, upcoming, all"}}
+
+league Bundesliga status=started: HTTP 400 0 matches {"error":{"code":"INVALID_PARAMETER","message":"invalid status, expected one of: played, upcoming, all"}}
+
+league Bundesliga status=inplay: HTTP 400 0 matches {"error":{"code":"INVALID_PARAMETER","message":"invalid status, expected one of: played, upcoming, all"}}
