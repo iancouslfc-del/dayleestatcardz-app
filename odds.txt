@@ -1,0 +1,622 @@
+GET /markets?sportId=10 → 200
+
+=== market families (4814 markets) ===
+1	bookings | 1x2-bookings | fulltime | prop=false
+1	bookings | 1x2-bookings | overtime | prop=false
+1	bookings | 1x2-bookings | p1 | prop=false
+1	bookings | 1x2-bookings | p2 | prop=false
+1	bookings | 1x2-bookings | result | prop=false
+1	bookings | oddeven-bookings | fulltime | prop=false
+1	bookings | oddeven-bookings | overtime | prop=false
+1	bookings | oddeven-bookings | p1 | prop=false
+1	bookings | oddeven-bookings | p2 | prop=false
+1	bookings | oddeven-bookings | result | prop=false
+1	bookings | oddeven-bookings-team1 | fulltime | prop=false
+1	bookings | oddeven-bookings-team1 | overtime | prop=false
+1	bookings | oddeven-bookings-team1 | p1 | prop=false
+1	bookings | oddeven-bookings-team1 | p2 | prop=false
+1	bookings | oddeven-bookings-team1 | result | prop=false
+1	bookings | oddeven-bookings-team2 | fulltime | prop=false
+1	bookings | oddeven-bookings-team2 | overtime | prop=false
+1	bookings | oddeven-bookings-team2 | p1 | prop=false
+1	bookings | oddeven-bookings-team2 | p2 | prop=false
+1	bookings | oddeven-bookings-team2 | result | prop=false
+25	bookings | spreads-bookings | fulltime | prop=false
+17	bookings | spreads-bookings | overtime | prop=false
+17	bookings | spreads-bookings | p1 | prop=false
+17	bookings | spreads-bookings | p2 | prop=false
+25	bookings | spreads-bookings | result | prop=false
+20	bookings | teamtotals-bookings-team1 | fulltime | prop=false
+6	bookings | teamtotals-bookings-team1 | overtime | prop=false
+15	bookings | teamtotals-bookings-team1 | p1 | prop=false
+15	bookings | teamtotals-bookings-team1 | p2 | prop=false
+20	bookings | teamtotals-bookings-team1 | result | prop=false
+20	bookings | teamtotals-bookings-team2 | fulltime | prop=false
+6	bookings | teamtotals-bookings-team2 | overtime | prop=false
+15	bookings | teamtotals-bookings-team2 | p1 | prop=false
+15	bookings | teamtotals-bookings-team2 | p2 | prop=false
+20	bookings | teamtotals-bookings-team2 | result | prop=false
+29	bookings | totals-bookings | fulltime | prop=false
+9	bookings | totals-bookings | overtime | prop=false
+20	bookings | totals-bookings | p1 | prop=false
+20	bookings | totals-bookings | p2 | prop=false
+29	bookings | totals-bookings | result | prop=false
+1	corners | 1x2-corners | fulltime | prop=false
+1	corners | 1x2-corners | overtime | prop=false
+1	corners | 1x2-corners | p1 | prop=false
+1	corners | 1x2-corners | p2 | prop=false
+1	corners | 1x2-corners | result | prop=false
+1	corners | oddeven-corners | fulltime | prop=false
+1	corners | oddeven-corners | overtime | prop=false
+1	corners | oddeven-corners | p1 | prop=false
+1	corners | oddeven-corners | p2 | prop=false
+1	corners | oddeven-corners | result | prop=false
+1	corners | oddeven-corners-team1 | fulltime | prop=false
+1	corners | oddeven-corners-team1 | overtime | prop=false
+1	corners | oddeven-corners-team1 | p1 | prop=false
+1	corners | oddeven-corners-team1 | p2 | prop=false
+1	corners | oddeven-corners-team1 | result | prop=false
+1	corners | oddeven-corners-team2 | fulltime | prop=false
+1	corners | oddeven-corners-team2 | overtime | prop=false
+1	corners | oddeven-corners-team2 | p1 | prop=false
+1	corners | oddeven-corners-team2 | p2 | prop=false
+1	corners | oddeven-corners-team2 | result | prop=false
+33	corners | spreads-corners | fulltime | prop=false
+22	corners | spreads-corners | overtime | prop=false
+21	corners | spreads-corners | p1 | prop=false
+21	corners | spreads-corners | p2 | prop=false
+33	corners | spreads-corners | result | prop=false
+30	corners | teamtotals-corners-team1 | fulltime | prop=false
+9	corners | teamtotals-corners-team1 | overtime | prop=false
+20	corners | teamtotals-corners-team1 | p1 | prop=false
+20	corners | teamtotals-corners-team1 | p2 | prop=false
+30	corners | teamtotals-corners-team1 | result | prop=false
+30	corners | teamtotals-corners-team2 | fulltime | prop=false
+9	corners | teamtotals-corners-team2 | overtime | prop=false
+20	corners | teamtotals-corners-team2 | p1 | prop=false
+20	corners | teamtotals-corners-team2 | p2 | prop=false
+30	corners | teamtotals-corners-team2 | result | prop=false
+39	corners | totals-corners | fulltime | prop=false
+12	corners | totals-corners | overtime | prop=false
+30	corners | totals-corners | p1 | prop=false
+30	corners | totals-corners | p2 | prop=false
+39	corners | totals-corners | result | prop=false
+91	goal_attempts | teamtotals-shots-team1 | fulltime | prop=false
+25	goal_attempts | teamtotals-shots-team1 | overtime | prop=false
+53	goal_attempts | teamtotals-shots-team1 | p1 | prop=false
+51	goal_attempts | teamtotals-shots-team1 | p2 | prop=false
+91	goal_attempts | teamtotals-shots-team1 | result | prop=false
+91	goal_attempts | teamtotals-shots-team2 | fulltime | prop=false
+25	goal_attempts | teamtotals-shots-team2 | overtime | prop=false
+53	goal_attempts | teamtotals-shots-team2 | p1 | prop=false
+51	goal_attempts | teamtotals-shots-team2 | p2 | prop=false
+91	goal_attempts | teamtotals-shots-team2 | result | prop=false
+101	goal_attempts | totals-shots | fulltime | prop=false
+29	goal_attempts | totals-shots | overtime | prop=false
+57	goal_attempts | totals-shots | p1 | prop=false
+65	goal_attempts | totals-shots | p2 | prop=false
+101	goal_attempts | totals-shots | result | prop=false
+1	null | 1up | fulltime | prop=false
+1	null | 2up | fulltime | prop=false
+1	null | firstcorner | fulltime | prop=false
+1	null | firstcorner | overtime | prop=false
+1	null | firstcorner | p1 | prop=false
+1	null | firstcorner | p2 | prop=false
+1	null | firstcorner | result | prop=false
+1	null | firstgoal | fulltime | prop=false
+1	null | firstgoal | overtime | prop=false
+1	null | firstgoal | p1 | prop=false
+1	null | firstgoal | p2 | prop=false
+1	null | firstgoal | result | prop=false
+1	null | highestscoringh-bookings | fulltime | prop=false
+1	null | highestscoringh-corners | fulltime | prop=false
+1	null | lastcorner | fulltime | prop=false
+1	null | lastcorner | overtime | prop=false
+1	null | lastcorner | p1 | prop=false
+1	null | lastcorner | p2 | prop=false
+1	null | lastcorner | result | prop=false
+1	null | lastgoal | fulltime | prop=false
+1	null | lastgoal | overtime | prop=false
+1	null | lastgoal | p1 | prop=false
+1	null | lastgoal | p2 | prop=false
+1	null | lastgoal | result | prop=false
+1	null | penaltyawarded | fulltime | prop=false
+1	null | penaltyawarded | overtime | prop=false
+1	null | penaltyawarded | p1 | prop=false
+1	null | penaltyawarded | p2 | prop=false
+1	null | penaltyawarded | result | prop=false
+1	null | players-firstcard | fulltime | prop=true
+1	null | players-firstcard | overtime | prop=true
+1	null | players-firstcard | p1 | prop=true
+1	null | players-firstcard | p2 | prop=true
+1	null | players-firstcard | result | prop=true
+1	null | players-firstgoalscorer | fulltime | prop=true
+1	null | players-firstgoalscorer | overtime | prop=true
+1	null | players-firstgoalscorer | p1 | prop=true
+1	null | players-firstgoalscorer | p2 | prop=true
+1	null | players-firstgoalscorer | result | prop=true
+1	null | players-lastgoalscorer | fulltime | prop=true
+1	null | players-lastgoalscorer | overtime | prop=true
+1	null | players-lastgoalscorer | p1 | prop=true
+1	null | players-lastgoalscorer | p2 | prop=true
+1	null | players-lastgoalscorer | result | prop=true
+13	null | racetocorners | fulltime | prop=false
+4	null | racetocorners | overtime | prop=false
+8	null | racetocorners | p1 | prop=false
+9	null | racetocorners | p2 | prop=false
+13	null | racetocorners | result | prop=false
+1	null | toqualify | fulltime | prop=false
+1	null | toqualify | result | prop=false
+1	null | winfrombehind | fulltime | prop=false
+7	own_goals | teamtotals-own-goals-team1 | fulltime | prop=false
+7	own_goals | teamtotals-own-goals-team1 | overtime | prop=false
+7	own_goals | teamtotals-own-goals-team1 | p1 | prop=false
+7	own_goals | teamtotals-own-goals-team1 | p2 | prop=false
+7	own_goals | teamtotals-own-goals-team1 | result | prop=false
+7	own_goals | teamtotals-own-goals-team2 | fulltime | prop=false
+7	own_goals | teamtotals-own-goals-team2 | overtime | prop=false
+7	own_goals | teamtotals-own-goals-team2 | p1 | prop=false
+7	own_goals | teamtotals-own-goals-team2 | p2 | prop=false
+7	own_goals | teamtotals-own-goals-team2 | result | prop=false
+9	own_goals | totals-own-goals | fulltime | prop=false
+7	own_goals | totals-own-goals | overtime | prop=false
+7	own_goals | totals-own-goals | p1 | prop=false
+7	own_goals | totals-own-goals | p2 | prop=false
+9	own_goals | totals-own-goals | result | prop=false
+11	penalties_awarded | teamtotals-penalties-awarded-team1 | fulltime | prop=false
+11	penalties_awarded | teamtotals-penalties-awarded-team1 | fulltime+overtime | prop=false
+7	penalties_awarded | teamtotals-penalties-awarded-team1 | overtime | prop=false
+9	penalties_awarded | teamtotals-penalties-awarded-team1 | p1 | prop=false
+11	penalties_awarded | teamtotals-penalties-awarded-team1 | p2 | prop=false
+11	penalties_awarded | teamtotals-penalties-awarded-team1 | result | prop=false
+11	penalties_awarded | teamtotals-penalties-awarded-team2 | fulltime | prop=false
+11	penalties_awarded | teamtotals-penalties-awarded-team2 | fulltime+overtime | prop=false
+7	penalties_awarded | teamtotals-penalties-awarded-team2 | overtime | prop=false
+9	penalties_awarded | teamtotals-penalties-awarded-team2 | p1 | prop=false
+11	penalties_awarded | teamtotals-penalties-awarded-team2 | p2 | prop=false
+11	penalties_awarded | teamtotals-penalties-awarded-team2 | result | prop=false
+11	penalties_awarded | totals-penalties-awarded | fulltime | prop=false
+11	penalties_awarded | totals-penalties-awarded | fulltime+overtime | prop=false
+7	penalties_awarded | totals-penalties-awarded | overtime | prop=false
+9	penalties_awarded | totals-penalties-awarded | p1 | prop=false
+11	penalties_awarded | totals-penalties-awarded | p2 | prop=false
+11	penalties_awarded | totals-penalties-awarded | result | prop=false
+9	penalties_missed | teamtotals-penalties-missed-team1 | fulltime | prop=false
+9	penalties_missed | teamtotals-penalties-missed-team1 | fulltime+overtime | prop=false
+7	penalties_missed | teamtotals-penalties-missed-team1 | overtime | prop=false
+7	penalties_missed | teamtotals-penalties-missed-team1 | p1 | prop=false
+7	penalties_missed | teamtotals-penalties-missed-team1 | p2 | prop=false
+9	penalties_missed | teamtotals-penalties-missed-team1 | result | prop=false
+9	penalties_missed | teamtotals-penalties-missed-team2 | fulltime | prop=false
+9	penalties_missed | teamtotals-penalties-missed-team2 | fulltime+overtime | prop=false
+7	penalties_missed | teamtotals-penalties-missed-team2 | overtime | prop=false
+7	penalties_missed | teamtotals-penalties-missed-team2 | p1 | prop=false
+7	penalties_missed | teamtotals-penalties-missed-team2 | p2 | prop=false
+9	penalties_missed | teamtotals-penalties-missed-team2 | result | prop=false
+9	penalties_missed | totals-penalties-missed | fulltime | prop=false
+9	penalties_missed | totals-penalties-missed | fulltime+overtime | prop=false
+7	penalties_missed | totals-penalties-missed | overtime | prop=false
+7	penalties_missed | totals-penalties-missed | p1 | prop=false
+7	penalties_missed | totals-penalties-missed | p2 | prop=false
+9	penalties_missed | totals-penalties-missed | result | prop=false
+1	players_assists | players-assists | result | prop=true
+7	players_assists | playertotals-assists | fulltime | prop=true
+4	players_assists | playertotals-assists | overtime | prop=true
+3	players_assists | playertotals-assists | p1 | prop=true
+3	players_assists | playertotals-assists | p2 | prop=true
+4	players_assists | playertotals-assists | result | prop=true
+1	players_bookings | players-cards | fulltime | prop=true
+1	players_bookings | players-cards | overtime | prop=true
+1	players_bookings | players-cards | p1 | prop=true
+1	players_bookings | players-cards | p2 | prop=true
+2	players_bookings | players-cards | result | prop=true
+3	players_bookings | playertotals-cards | fulltime | prop=true
+3	players_bookings | playertotals-cards | overtime | prop=true
+3	players_bookings | playertotals-cards | p1 | prop=true
+3	players_bookings | playertotals-cards | p2 | prop=true
+2	players_bookings | playertotals-cards | result | prop=true
+1	players_fouls | players-foulscommitted | fulltime | prop=true
+1	players_fouls | players-foulscommitted | overtime | prop=true
+1	players_fouls | players-foulscommitted | p1 | prop=true
+1	players_fouls | players-foulscommitted | p2 | prop=true
+2	players_fouls | players-foulscommitted | result | prop=true
+9	players_fouls | playertotals-foulscommitted | fulltime | prop=true
+3	players_fouls | playertotals-foulscommitted | overtime | prop=true
+5	players_fouls | playertotals-foulscommitted | p1 | prop=true
+5	players_fouls | playertotals-foulscommitted | p2 | prop=true
+5	players_fouls | playertotals-foulscommitted | result | prop=true
+1	players_goals | players-anytimegoalscorer | fulltime | prop=true
+1	players_goals | players-anytimegoalscorer | overtime | prop=true
+1	players_goals | players-anytimegoalscorer | p1 | prop=true
+1	players_goals | players-anytimegoalscorer | p2 | prop=true
+1	players_goals | players-anytimegoalscorer | result | prop=true
+1	players_goals | players-goals | result | prop=true
+7	players_goals | playertotals-goals | fulltime | prop=true
+4	players_goals | playertotals-goals | overtime | prop=true
+3	players_goals | playertotals-goals | p1 | prop=true
+3	players_goals | playertotals-goals | p2 | prop=true
+4	players_goals | playertotals-goals | result | prop=true
+1	players_offsides | players-offsides | result | prop=true
+9	players_offsides | playertotals-offsides | fulltime | prop=true
+3	players_offsides | playertotals-offsides | overtime | prop=true
+5	players_offsides | playertotals-offsides | p1 | prop=true
+5	players_offsides | playertotals-offsides | p2 | prop=true
+5	players_offsides | playertotals-offsides | result | prop=true
+1	players_saves | players-saves | result | prop=true
+19	players_saves | playertotals-saves | fulltime | prop=true
+19	players_saves | playertotals-saves | fulltime+overtime | prop=true
+5	players_saves | playertotals-saves | overtime | prop=true
+11	players_saves | playertotals-saves | p1 | prop=true
+11	players_saves | playertotals-saves | p2 | prop=true
+10	players_saves | playertotals-saves | result | prop=true
+1	players_shots | players-shots | result | prop=true
+17	players_shots | playertotals-shots | fulltime | prop=true
+5	players_shots | playertotals-shots | overtime | prop=true
+9	players_shots | playertotals-shots | p1 | prop=true
+9	players_shots | playertotals-shots | p2 | prop=true
+9	players_shots | playertotals-shots | result | prop=true
+1	players_shots_on_goal | players-shotsongoal | result | prop=true
+13	players_shots_on_goal | playertotals-shotsongoal | fulltime | prop=true
+3	players_shots_on_goal | playertotals-shotsongoal | overtime | prop=true
+7	players_shots_on_goal | playertotals-shotsongoal | p1 | prop=true
+7	players_shots_on_goal | playertotals-shotsongoal | p2 | prop=true
+7	players_shots_on_goal | playertotals-shotsongoal | result | prop=true
+1	players_tackles | players-tackles | result | prop=true
+39	players_tackles | playertotals-tackles | fulltime | prop=true
+11	players_tackles | playertotals-tackles | overtime | prop=true
+23	players_tackles | playertotals-tackles | p1 | prop=true
+23	players_tackles | playertotals-tackles | p2 | prop=true
+20	players_tackles | playertotals-tackles | result | prop=true
+9	red_cards | teamtotals-red-cards-team1 | fulltime | prop=false
+7	red_cards | teamtotals-red-cards-team1 | overtime | prop=false
+9	red_cards | teamtotals-red-cards-team1 | p1 | prop=false
+9	red_cards | teamtotals-red-cards-team1 | p2 | prop=false
+9	red_cards | teamtotals-red-cards-team1 | result | prop=false
+9	red_cards | teamtotals-red-cards-team2 | fulltime | prop=false
+7	red_cards | teamtotals-red-cards-team2 | overtime | prop=false
+9	red_cards | teamtotals-red-cards-team2 | p1 | prop=false
+9	red_cards | teamtotals-red-cards-team2 | p2 | prop=false
+9	red_cards | teamtotals-red-cards-team2 | result | prop=false
+11	red_cards | totals-red-cards | fulltime | prop=false
+7	red_cards | totals-red-cards | overtime | prop=false
+9	red_cards | totals-red-cards | p1 | prop=false
+11	red_cards | totals-red-cards | p2 | prop=false
+11	red_cards | totals-red-cards | result | prop=false
+23	saves | teamtotals-saves-team1 | fulltime | prop=false
+23	saves | teamtotals-saves-team1 | fulltime+overtime | prop=false
+9	saves | teamtotals-saves-team1 | overtime | prop=false
+25	saves | teamtotals-saves-team1 | p1 | prop=false
+21	saves | teamtotals-saves-team1 | p2 | prop=false
+23	saves | teamtotals-saves-team1 | result | prop=false
+23	saves | teamtotals-saves-team2 | fulltime | prop=false
+23	saves | teamtotals-saves-team2 | fulltime+overtime | prop=false
+9	saves | teamtotals-saves-team2 | overtime | prop=false
+25	saves | teamtotals-saves-team2 | p1 | prop=false
+21	saves | teamtotals-saves-team2 | p2 | prop=false
+23	saves | teamtotals-saves-team2 | result | prop=false
+31	saves | totals-saves | fulltime | prop=false
+31	saves | totals-saves | fulltime+overtime | prop=false
+9	saves | totals-saves | overtime | prop=false
+31	saves | totals-saves | p1 | prop=false
+27	saves | totals-saves | p2 | prop=false
+31	saves | totals-saves | result | prop=false
+1	score | 1x2 | fulltime | prop=false
+1	score | 1x2 | overtime | prop=false
+1	score | 1x2 | p1 | prop=false
+1	score | 1x2 | p2 | prop=false
+1	score | bothteamsscore | fulltime | prop=false
+1	score | bothteamsscore | overtime | prop=false
+1	score | bothteamsscore | p1 | prop=false
+1	score | bothteamsscore | p2 | prop=false
+1	score | bothteamsscore | result | prop=false
+1	score | cleansheet-team1 | fulltime | prop=false
+1	score | cleansheet-team1 | overtime | prop=false
+1	score | cleansheet-team1 | p1 | prop=false
+1	score | cleansheet-team1 | p2 | prop=false
+1	score | cleansheet-team1 | result | prop=false
+1	score | cleansheet-team2 | fulltime | prop=false
+1	score | cleansheet-team2 | overtime | prop=false
+1	score | cleansheet-team2 | p1 | prop=false
+1	score | cleansheet-team2 | p2 | prop=false
+1	score | cleansheet-team2 | result | prop=false
+1	score | correctscore | fulltime | prop=false
+1	score | correctscore | overtime | prop=false
+1	score | correctscore | p1 | prop=false
+1	score | correctscore | p2 | prop=false
+1	score | correctscore | result | prop=false
+1	score | doublechance | fulltime | prop=false
+1	score | doublechance | overtime | prop=false
+1	score | doublechance | p1 | prop=false
+1	score | doublechance | p2 | prop=false
+1	score | drawnobet | fulltime | prop=false
+1	score | drawnobet | overtime | prop=false
+1	score | drawnobet | p1 | prop=false
+1	score | drawnobet | p2 | prop=false
+1	score | exactscore | fulltime | prop=false
+1	score | exactscore | overtime | prop=false
+1	score | exactscore | p1 | prop=false
+1	score | exactscore | p2 | prop=false
+1	score | exactscore | result | prop=false
+1	score | exactscore-team1 | fulltime | prop=false
+1	score | exactscore-team1 | overtime | prop=false
+1	score | exactscore-team1 | p1 | prop=false
+1	score | exactscore-team1 | p2 | prop=false
+1	score | exactscore-team1 | result | prop=false
+1	score | exactscore-team2 | fulltime | prop=false
+1	score | exactscore-team2 | overtime | prop=false
+1	score | exactscore-team2 | p1 | prop=false
+1	score | exactscore-team2 | p2 | prop=false
+1	score | exactscore-team2 | result | prop=false
+1	score | halftime-fulltime | fulltime | prop=false
+1	score | highestscoringh | fulltime | prop=false
+1	score | highestscoringh-team1 | fulltime | prop=false
+1	score | highestscoringh-team2 | fulltime | prop=false
+1	score | nobet-team1 | fulltime | prop=false
+1	score | nobet-team1 | overtime | prop=false
+1	score | nobet-team1 | p1 | prop=false
+1	score | nobet-team1 | p2 | prop=false
+1	score | nobet-team2 | fulltime | prop=false
+1	score | nobet-team2 | overtime | prop=false
+1	score | nobet-team2 | p1 | prop=false
+1	score | nobet-team2 | p2 | prop=false
+1	score | oddeven | fulltime | prop=false
+1	score | oddeven | overtime | prop=false
+1	score | oddeven | p1 | prop=false
+1	score | oddeven | p2 | prop=false
+1	score | oddeven | result | prop=false
+1	score | oddeven-team1 | fulltime | prop=false
+1	score | oddeven-team1 | overtime | prop=false
+1	score | oddeven-team1 | p1 | prop=false
+1	score | oddeven-team1 | p2 | prop=false
+1	score | oddeven-team1 | result | prop=false
+1	score | oddeven-team2 | fulltime | prop=false
+1	score | oddeven-team2 | overtime | prop=false
+1	score | oddeven-team2 | p1 | prop=false
+1	score | oddeven-team2 | p2 | prop=false
+1	score | oddeven-team2 | result | prop=false
+49	score | spreads | fulltime | prop=false
+17	score | spreads | overtime | prop=false
+41	score | spreads | p1 | prop=false
+41	score | spreads | p2 | prop=false
+25	score | spreads | result | prop=false
+12	score | spreads-european | fulltime | prop=false
+17	score | spreads-european | overtime | prop=false
+8	score | spreads-european | p1 | prop=false
+8	score | spreads-european | p2 | prop=false
+60	score | teamtotals-team1 | fulltime | prop=false
+30	score | teamtotals-team1 | overtime | prop=false
+26	score | teamtotals-team1 | p1 | prop=false
+26	score | teamtotals-team1 | p2 | prop=false
+60	score | teamtotals-team1 | result | prop=false
+60	score | teamtotals-team2 | fulltime | prop=false
+30	score | teamtotals-team2 | overtime | prop=false
+26	score | teamtotals-team2 | p1 | prop=false
+26	score | teamtotals-team2 | p2 | prop=false
+60	score | teamtotals-team2 | result | prop=false
+1	score | toscore-team1 | fulltime | prop=false
+1	score | toscore-team1 | overtime | prop=false
+1	score | toscore-team1 | p1 | prop=false
+1	score | toscore-team1 | p2 | prop=false
+1	score | toscore-team1 | result | prop=false
+1	score | toscore-team2 | fulltime | prop=false
+1	score | toscore-team2 | overtime | prop=false
+1	score | toscore-team2 | p1 | prop=false
+1	score | toscore-team2 | p2 | prop=false
+1	score | toscore-team2 | result | prop=false
+1	score | toscoreinbh-team1 | fulltime | prop=false
+1	score | toscoreinbh-team2 | fulltime | prop=false
+68	score | totals | fulltime | prop=false
+30	score | totals | overtime | prop=false
+26	score | totals | p1 | prop=false
+26	score | totals | p2 | prop=false
+68	score | totals | result | prop=false
+1	score | winbothh-team1 | fulltime | prop=false
+1	score | winbothh-team2 | fulltime | prop=false
+1	score | wineitherh-team1 | fulltime | prop=false
+1	score | wineitherh-team2 | fulltime | prop=false
+1	score | winningmargin | fulltime | prop=false
+1	score | winningmargin | overtime | prop=false
+1	score | winningmargin | p1 | prop=false
+1	score | winningmargin | p2 | prop=false
+1	score | winningmargin | result | prop=false
+1	score | wintonil-team1 | fulltime | prop=false
+1	score | wintonil-team1 | overtime | prop=false
+1	score | wintonil-team1 | p1 | prop=false
+1	score | wintonil-team1 | p2 | prop=false
+1	score | wintonil-team1 | result | prop=false
+1	score | wintonil-team2 | fulltime | prop=false
+1	score | wintonil-team2 | overtime | prop=false
+1	score | wintonil-team2 | p1 | prop=false
+1	score | wintonil-team2 | p2 | prop=false
+1	score | wintonil-team2 | result | prop=false
+1	shots_on_goal | 1x2-shotsongoal | fulltime | prop=false
+1	shots_on_goal | 1x2-shotsongoal | overtime | prop=false
+1	shots_on_goal | 1x2-shotsongoal | p1 | prop=false
+1	shots_on_goal | 1x2-shotsongoal | p2 | prop=false
+1	shots_on_goal | 1x2-shotsongoal | result | prop=false
+15	substitutions | teamtotals-substitutions-team1 | fulltime | prop=false
+11	substitutions | teamtotals-substitutions-team1 | overtime | prop=false
+7	substitutions | teamtotals-substitutions-team1 | p1 | prop=false
+15	substitutions | teamtotals-substitutions-team1 | p2 | prop=false
+15	substitutions | teamtotals-substitutions-team1 | result | prop=false
+15	substitutions | teamtotals-substitutions-team2 | fulltime | prop=false
+11	substitutions | teamtotals-substitutions-team2 | overtime | prop=false
+7	substitutions | teamtotals-substitutions-team2 | p1 | prop=false
+15	substitutions | teamtotals-substitutions-team2 | p2 | prop=false
+15	substitutions | teamtotals-substitutions-team2 | result | prop=false
+21	substitutions | totals-substitutions | fulltime | prop=false
+13	substitutions | totals-substitutions | overtime | prop=false
+9	substitutions | totals-substitutions | p1 | prop=false
+25	substitutions | totals-substitutions | p2 | prop=false
+21	substitutions | totals-substitutions | result | prop=false
+21	yellow_cards | teamtotals-yellow-cards-team1 | fulltime | prop=false
+11	yellow_cards | teamtotals-yellow-cards-team1 | overtime | prop=false
+15	yellow_cards | teamtotals-yellow-cards-team1 | p1 | prop=false
+19	yellow_cards | teamtotals-yellow-cards-team1 | p2 | prop=false
+21	yellow_cards | teamtotals-yellow-cards-team1 | result | prop=false
+21	yellow_cards | teamtotals-yellow-cards-team2 | fulltime | prop=false
+11	yellow_cards | teamtotals-yellow-cards-team2 | overtime | prop=false
+15	yellow_cards | teamtotals-yellow-cards-team2 | p1 | prop=false
+19	yellow_cards | teamtotals-yellow-cards-team2 | p2 | prop=false
+21	yellow_cards | teamtotals-yellow-cards-team2 | result | prop=false
+31	yellow_cards | totals-yellow-cards | fulltime | prop=false
+13	yellow_cards | totals-yellow-cards | overtime | prop=false
+23	yellow_cards | totals-yellow-cards | p1 | prop=false
+23	yellow_cards | totals-yellow-cards | p2 | prop=false
+31	yellow_cards | totals-yellow-cards | result | prop=false
+
+=== sample names for non-score markets ===
+10216 First Goal Full Time | null/firstgoal/fulltime h=0 prop=false outcomes=1/No Goal/2
+10219 Last Goal Full Time | null/lastgoal/fulltime h=0 prop=false outcomes=1/No Goal/2
+10728 To Qualify | null/toqualify/result h=0 prop=false outcomes=1/2
+10730 Anytime Goal Scorer | players_goals/players-anytimegoalscorer/fulltime h=0 prop=true outcomes=Yes/No
+10731 First Goal Scorer | null/players-firstgoalscorer/fulltime h=0 prop=true outcomes=Yes/No
+10732 Last Goal Scorer | null/players-lastgoalscorer/fulltime h=0 prop=true outcomes=Yes/No
+10733 Player Goals (incl. overtime) | players_goals/players-goals/result h=0 prop=true outcomes=0/1+/2+/3+/4+
+10738 Player Assists (incl. overtime) | players_assists/players-assists/result h=0 prop=true outcomes=0/1+/2+/3+/4+
+10743 Player Shots (incl. overtime) | players_shots/players-shots/result h=0 prop=true outcomes=0/1+/2+/3+/4+/5+/6+/7+/8+/9+
+10753 Player Shots On Goal (incl. overtime) | players_shots_on_goal/players-shotsongoal/result h=0 prop=true outcomes=0/1+/2+/3+/4+/5+/6+/7+
+10761 2Up - Full Time Result | null/2up/fulltime h=0 prop=false outcomes=1/X/2
+10764 Corners - 1X2 | corners/1x2-corners/fulltime h=0 prop=false outcomes=1/X/2
+10767 Corners - Over Under Full Time | corners/totals-corners/fulltime h=0.5 prop=false outcomes=Over/Under
+10845 Corners - Handicap | corners/spreads-corners/fulltime h=-8 prop=false outcomes=1/2
+10911 Bookings - 1X2 | bookings/1x2-bookings/fulltime h=0 prop=false outcomes=1/X/2
+10914 Bookings - Over Under Full Time | bookings/totals-bookings/fulltime h=0.5 prop=false outcomes=Over/Under
+10972 Bookings - Handicap | bookings/spreads-bookings/fulltime h=-6 prop=false outcomes=1/2
+101022 Bookings - Over Under Team 1 | bookings/teamtotals-bookings-team1/fulltime h=0.5 prop=false outcomes=Over/Under
+101062 Bookings - Over Under Team 2 | bookings/teamtotals-bookings-team2/fulltime h=0.5 prop=false outcomes=Over/Under
+101102 Bookings - Odd Even | bookings/oddeven-bookings/fulltime h=0 prop=false outcomes=Odd/Even
+101108 Bookings - Odd Even Team 1 | bookings/oddeven-bookings-team1/fulltime h=0 prop=false outcomes=Odd/Even
+101110 Bookings - Odd Even Team 2 | bookings/oddeven-bookings-team2/fulltime h=0 prop=false outcomes=Odd/Even
+101394 Corners - Odd Even | corners/oddeven-corners/fulltime h=0 prop=false outcomes=Odd/Even
+101400 Corners - Odd Even Team 1 | corners/oddeven-corners-team1/fulltime h=0 prop=false outcomes=Odd/Even
+101402 Corners - Odd Even Team 2 | corners/oddeven-corners-team2/fulltime h=0 prop=false outcomes=Odd/Even
+101412 Corners - Over Under Team 1 | corners/teamtotals-corners-team1/fulltime h=0.5 prop=false outcomes=Over/Under
+101472 Corners - Over Under Team 2 | corners/teamtotals-corners-team2/fulltime h=0.5 prop=false outcomes=Over/Under
+102050 To Win From Behind Full Time | null/winfrombehind/fulltime h=0 prop=false outcomes=1/X/2
+102590 Over Under Player Goals (incl. overtime) | players_goals/playertotals-goals/result h=0.5 prop=true outcomes=Over/Under
+102598 Over Under Player Assists (incl. overtime) | players_assists/playertotals-assists/result h=0.5 prop=true outcomes=Over/Under
+102606 Over Under Player Shots (incl. overtime) | players_shots/playertotals-shots/result h=0.5 prop=true outcomes=Over/Under
+102624 Over Under Player Shots On Goal (incl. overtime) | players_shots_on_goal/playertotals-shotsongoal/result h=0.5 prop=true outcomes=Over/Under
+102638 Player Tackles (incl. overtime) | players_tackles/players-tackles/result h=0 prop=true outcomes=0/1+/2+/3+/4+/5+/6+/7+/8+/9+/10+/11+/12+/13+/14+/15+/16+/17+/18+/19+/20+
+102659 Over Under Player Tackles (incl. overtime) | players_tackles/playertotals-tackles/result h=0.5 prop=true outcomes=Over/Under
+102699 Player To Commit A Foul (incl. overtime) | players_fouls/players-foulscommitted/result h=0 prop=true outcomes=Yes/No
+102706 Over Under Player Fouls Committed (incl. overtime) | players_fouls/playertotals-foulscommitted/result h=0.5 prop=true outcomes=Over/Under
+102716 Player Offsides (incl. overtime) | players_offsides/players-offsides/result h=0 prop=true outcomes=0/1+/2+/3+/4+/5+
+102722 Over Under Player Offsides (incl. overtime) | players_offsides/playertotals-offsides/result h=0.5 prop=true outcomes=Over/Under
+102732 Player To Be Carded (incl. overtime) | players_bookings/players-cards/result h=0 prop=true outcomes=Yes/No
+102736 Over Under Player To Be Carded (incl. overtime) | players_bookings/playertotals-cards/result h=0.5 prop=true outcomes=Over/Under
+102740 Player Goalkeeper Saves (incl. overtime) | players_saves/players-saves/result h=0 prop=true outcomes=0/1/2/3/4/5/6/7/8/9/10+
+102751 Over Under Player Goalkeeper Saves (incl. overtime) | players_saves/playertotals-saves/result h=0.5 prop=true outcomes=Over/Under
+102771 Goalkeeper Saves - Over Under (incl. overtime and penalties) | saves/totals-saves/result h=0.5 prop=false outcomes=Over/Under
+103091 Goalkeeper Saves - Over Under Team 1 (incl. overtime and penalties) | saves/teamtotals-saves-team1/result h=0.5 prop=false outcomes=Over/Under
+103137 Goalkeeper Saves - Over Under Team 2 (incl. overtime and penalties) | saves/teamtotals-saves-team2/result h=0.5 prop=false outcomes=Over/Under
+103587 Substitutions - Over Under (incl. overtime) | substitutions/totals-substitutions/result h=0.5 prop=false outcomes=Over/Under
+103765 Substitutions - Over Under Team 1 (incl. overtime) | substitutions/teamtotals-substitutions-team1/result h=0.5 prop=false outcomes=Over/Under
+103795 Substitutions - Over Under Team 2 (incl. overtime) | substitutions/teamtotals-substitutions-team2/result h=0.5 prop=false outcomes=Over/Under
+104017 Penalties Awarded - Over Under (incl. overtime and penalties) | penalties_awarded/totals-penalties-awarded/result h=0.5 prop=false outcomes=Over/Under
+104137 Penalties Awarded - Over Under Team 1 (incl. overtime and penalties) | penalties_awarded/teamtotals-penalties-awarded-team1/result h=0.5 prop=false outcomes=Over/Under
+104159 Penalties Awarded - Over Under Team 2 (incl. overtime and penalties) | penalties_awarded/teamtotals-penalties-awarded-team2/result h=0.5 prop=false outcomes=Over/Under
+104377 Penalties Missed - Over Under (incl. overtime and penalties) | penalties_missed/totals-penalties-missed/result h=0.5 prop=false outcomes=Over/Under
+104473 Penalties Missed - Over Under Team 1 (incl. overtime and penalties) | penalties_missed/teamtotals-penalties-missed-team1/result h=0.5 prop=false outcomes=Over/Under
+104491 Penalties Missed - Over Under Team 2 (incl. overtime and penalties) | penalties_missed/teamtotals-penalties-missed-team2/result h=0.5 prop=false outcomes=Over/Under
+104665 Own Goals - Over Under (incl. overtime) | own_goals/totals-own-goals/result h=0.5 prop=false outcomes=Over/Under
+104743 Own Goals - Over Under Team 1 (incl. overtime) | own_goals/teamtotals-own-goals-team1/result h=0.5 prop=false outcomes=Over/Under
+104757 Own Goals - Over Under Team 2 (incl. overtime) | own_goals/teamtotals-own-goals-team2/result h=0.5 prop=false outcomes=Over/Under
+104883 Race To Corners (incl. overtime) | null/racetocorners/result h=2 prop=false outcomes=1/2/Neither
+105027 Shots - Over Under (incl. overtime) | goal_attempts/totals-shots/result h=0.5 prop=false outcomes=Over/Under
+105733 Shots - Over Under Team 1 (incl. overtime) | goal_attempts/teamtotals-shots-team1/result h=0.5 prop=false outcomes=Over/Under
+105915 Shots - Over Under Team 2 (incl. overtime) | goal_attempts/teamtotals-shots-team2/result h=0.5 prop=false outcomes=Over/Under
+106977 1Up - Full Time Result | null/1up/fulltime h=0 prop=false outcomes=1/X/2
+106980 First Corner Full Time | null/firstcorner/fulltime h=0 prop=false outcomes=1/No Corner/2
+106983 Last Corner Full Time | null/lastcorner/fulltime h=0 prop=false outcomes=1/No Corner/2
+106986 Penalty Awarded | null/penaltyawarded/fulltime h=0 prop=false outcomes=Yes/No
+106988 Bookings - Most In A Half | null/highestscoringh-bookings/fulltime h=0 prop=false outcomes=1st/X/2nd
+106991 Corners - Most In A Half | null/highestscoringh-corners/fulltime h=0 prop=false outcomes=1st/X/2nd
+106994 First Player To Be Carded | null/players-firstcard/fulltime h=0 prop=true outcomes=Yes/No
+106995 Red Cards - Over Under (incl. overtime) | red_cards/totals-red-cards/result h=0.5 prop=false outcomes=Over/Under
+107093 Yellow Cards - Over Under (incl. overtime) | yellow_cards/totals-yellow-cards/result h=0.5 prop=false outcomes=Over/Under
+107335 Red Cards - Over Under Team 1 (incl. overtime) | red_cards/teamtotals-red-cards-team1/result h=0.5 prop=false outcomes=Over/Under
+107353 Red Cards - Over Under Team 2 (incl. overtime) | red_cards/teamtotals-red-cards-team2/result h=0.5 prop=false outcomes=Over/Under
+107507 Yellow Cards - Over Under Team 1 (incl. overtime) | yellow_cards/teamtotals-yellow-cards-team1/result h=0.5 prop=false outcomes=Over/Under
+107549 Yellow Cards - Over Under Team 2 (incl. overtime) | yellow_cards/teamtotals-yellow-cards-team2/result h=0.5 prop=false outcomes=Over/Under
+107855 Shots On Goal - 1X2 | shots_on_goal/1x2-shotsongoal/fulltime h=0 prop=false outcomes=1/X/2
+GET /fixtures?tournamentId=17&from=2026-12-19&to=2026-12-22 → 200
+
+fixture AFC Bournemouth v Coventry City 2026-12-19T15:00:00.000Z
+GET /odds?fixtureId=id1000001772221498&bookmakers=bet365,pinnacle,williamhill,skybet,paddypower,betfair-ex → 200
+
+bookmaker bet365: 352 markets → score/1x2 3, score/bothteamsscore 3, score/totals 36, score/spreads 29, score/spreads-european 9, score/drawnobet 1, null/firstgoal 1, null/lastgoal 1, score/oddeven 3, score/teamtotals-team1 7, score/teamtotals-team2 4, score/toscore-team1 2, score/toscore-team2 2, score/toscoreinbh-team1 1, score/toscoreinbh-team2 1, score/wineitherh-team1 1, score/wineitherh-team2 1, score/winbothh-team1 1, score/winbothh-team2 1, score/cleansheet-team1 1, score/cleansheet-team2 1, score/wintonil-team1 1, score/wintonil-team2 1, score/oddeven-team1 1, score/oddeven-team2 1, score/correctscore 2, players_goals/players-anytimegoalscorer/PLAYER 1, null/players-firstgoalscorer/PLAYER 1, null/players-lastgoalscorer/PLAYER 1, players_assists/players-assists/PLAYER 1, players_shots/players-shots/PLAYER 1, players_shots_on_goal/players-shotsongoal/PLAYER 1, corners/1x2-corners 1, corners/totals-corners 42, corners/spreads-corners 1, bookings/1x2-bookings 1, bookings/totals-bookings 25, bookings/spreads-bookings 1, bookings/teamtotals-bookings-team1 14, bookings/teamtotals-bookings-team2 15, corners/teamtotals-corners-team1 31, corners/teamtotals-corners-team2 22, score/doublechance 2, score/halftime-fulltime 1, score/winningmargin 1, score/highestscoringh 1, score/highestscoringh-team1 1, score/highestscoringh-team2 1, null/winfrombehind 1, score/exactscore 3, score/exactscore-team1 1, score/exactscore-team2 1, players_tackles/players-tackles/PLAYER 1, players_fouls/players-foulscommitted/PLAYER 1, players_bookings/players-cards/PLAYER 1, players_saves/playertotals-saves/PLAYER 8, penalties_missed/teamtotals-penalties-missed-team1 1, penalties_missed/teamtotals-penalties-missed-team2 1, own_goals/totals-own-goals 1, null/racetocorners 4, goal_attempts/totals-shots 17, goal_attempts/teamtotals-shots-team1 8, goal_attempts/teamtotals-shots-team2 12, null/firstcorner 1, null/lastcorner 1, null/penaltyawarded 1, red_cards/totals-red-cards 3, shots_on_goal/1x2-shotsongoal 1, null/players-firstcard/PLAYER 1, players_goals/playertotals-goals/PLAYER 2
+  First Goal Full Time h=0 fulltime: 1 @ 1.4
+  Last Goal Full Time h=0 fulltime: 1 @ 1.4
+  Anytime Goal Scorer h=0 fulltime: Yes @ 11 (Smith, Adam)
+  First Goal Scorer h=0 fulltime: Yes @ 34 (Smith, Adam)
+  Last Goal Scorer h=0 fulltime: Yes @ 34 (Smith, Adam)
+  Player Assists (incl. overtime) h=0 result: 1+ @ 4 (Kluivert, Justin)
+  Player Shots (incl. overtime) h=0 result: 1+ @ 1.57 (Smith, Adam)
+  Player Shots On Goal (incl. overtime) h=0 result: 1+ @ 3.25 (Smith, Adam)
+  Corners - 1X2 h=0 fulltime: 1 @ 1.25
+  Corners - Over Under Full Time h=1.5 fulltime: Under @ 67
+  Corners - Over Under Full Time h=2.5 fulltime: Over @ 1.002
+  Corners - Over Under Full Time h=3.5 fulltime: Over @ 1.008
+  Corners - Over Under Full Time h=4.5 fulltime: Over @ 1.02
+
+bookmaker betfair-ex: 106 markets → score/1x2 2, score/bothteamsscore 1, score/totals 37, score/spreads 33, score/spreads-european 6, score/drawnobet 1, score/oddeven 1, score/teamtotals-team1 3, score/teamtotals-team2 3, score/wintonil-team1 1, score/wintonil-team2 1, score/correctscore 2, players_goals/players-anytimegoalscorer/PLAYER 1, null/players-firstgoalscorer/PLAYER 1, players_shots_on_goal/players-shotsongoal/PLAYER 1, corners/totals-corners 4, bookings/totals-bookings 4, score/doublechance 1, score/halftime-fulltime 1, players_goals/playertotals-goals/PLAYER 2
+  Anytime Goal Scorer h=0 fulltime: Yes @ 34 (Smith, Adam)
+  First Goal Scorer h=0 fulltime: Yes @ 100 (Smith, Adam)
+  Player Shots On Goal (incl. overtime) h=0 result: 1+ @ 7 (Smith, Adam)
+  Corners - Over Under Full Time h=8.5 fulltime: Over @ 1.48
+  Corners - Over Under Full Time h=9.5 fulltime: Over @ 1.79
+  Corners - Over Under Full Time h=10.5 fulltime: Over @ 2.28
+  Corners - Over Under Full Time h=11.5 fulltime: Over @ 3
+  Bookings - Over Under Full Time h=2.5 fulltime: Over @ 1.44
+  Bookings - Over Under Full Time h=3.5 fulltime: Over @ 2.04
+  Bookings - Over Under Full Time h=4.5 fulltime: Over @ 3.05
+  Bookings - Over Under Full Time h=5.5 fulltime: Over @ 4.8
+  Over Under Player Goals Full Time h=1.5 fulltime: Over @ 12 (Kluivert, Justin)
+  Over Under Player Goals Full Time h=2.5 fulltime: Over @ 75 (Kluivert, Justin)
+
+bookmaker paddypower: 239 markets → score/1x2 2, score/bothteamsscore 2, score/totals 14, score/spreads-european 5, score/drawnobet 1, null/firstgoal 2, score/teamtotals-team1 11, score/teamtotals-team2 11, score/toscoreinbh-team1 1, score/toscoreinbh-team2 1, score/wineitherh-team1 1, score/wineitherh-team2 1, score/winbothh-team1 1, score/winbothh-team2 1, score/wintonil-team1 1, score/wintonil-team2 1, score/correctscore 2, players_goals/players-anytimegoalscorer/PLAYER 1, null/players-firstgoalscorer/PLAYER 1, players_assists/players-assists/PLAYER 1, players_shots/players-shots/PLAYER 1, players_shots_on_goal/players-shotsongoal/PLAYER 1, corners/1x2-corners 1, corners/totals-corners 41, corners/spreads-corners 1, bookings/1x2-bookings 1, bookings/totals-bookings 9, bookings/teamtotals-bookings-team1 7, bookings/teamtotals-bookings-team2 7, corners/teamtotals-corners-team1 11, corners/teamtotals-corners-team2 11, score/doublechance 1, score/halftime-fulltime 1, score/winningmargin 1, score/highestscoringh 1, players_fouls/players-foulscommitted/PLAYER 1, players_bookings/players-cards/PLAYER 1, saves/teamtotals-saves-team1 8, saves/teamtotals-saves-team2 8, null/racetocorners 9, goal_attempts/totals-shots 13, goal_attempts/teamtotals-shots-team1 16, goal_attempts/teamtotals-shots-team2 19, null/penaltyawarded 1, players_goals/playertotals-goals/PLAYER 2, players_shots/playertotals-shots/PLAYER 3, players_shots_on_goal/playertotals-shotsongoal/PLAYER 2
+  First Goal Full Time h=0 fulltime: 1 @ 1.33
+  Anytime Goal Scorer h=0 fulltime: Yes @ 21 (Smith, Adam)
+  First Goal Scorer h=0 fulltime: Yes @ 41 (Smith, Adam)
+  Player Assists (incl. overtime) h=0 result: 1+ @ 4.5 (Smith, Adam)
+  Player Shots (incl. overtime) h=0 result: 1+ @ 2 (Smith, Adam)
+  Player Shots On Goal (incl. overtime) h=0 result: 1+ @ 5.5 (Smith, Adam)
+  Corners - 1X2 h=0 fulltime: 1 @ 1.2
+  Corners - Over Under Full Time h=1 fulltime: Over @ 1.001
+  Corners - Over Under Full Time h=2 fulltime: Over @ 1.001
+  Corners - Over Under Full Time h=3 fulltime: Over @ 1.005
+  Corners - Over Under Full Time h=4 fulltime: Over @ 1.01
+  Corners - Over Under Full Time h=4.5 fulltime: Over @ 1.005
+  Corners - Over Under Full Time h=5 fulltime: Over @ 1.04
+
+bookmaker pinnacle: 105 markets → score/1x2 2, score/bothteamsscore 2, score/totals 17, score/spreads 14, score/spreads-european 5, score/drawnobet 2, null/firstgoal 2, score/oddeven 2, score/teamtotals-team1 4, score/teamtotals-team2 3, score/toscore-team1 2, score/toscore-team2 2, score/wintonil-team1 2, score/wintonil-team2 2, score/oddeven-team1 1, score/oddeven-team2 1, score/correctscore 2, corners/totals-corners 8, corners/spreads-corners 8, bookings/1x2-bookings 1, bookings/totals-bookings 5, bookings/spreads-bookings 3, bookings/teamtotals-bookings-team1 1, bookings/teamtotals-bookings-team2 1, corners/teamtotals-corners-team1 1, corners/teamtotals-corners-team2 1, score/doublechance 2, score/halftime-fulltime 1, score/winningmargin 2, score/exactscore 2, score/exactscore-team1 2, score/exactscore-team2 2
+  First Goal Full Time h=0 fulltime: 1 @ 1.378
+  Corners - Over Under Full Time h=9 fulltime: Over @ 1.52
+  Corners - Over Under Full Time h=9.5 fulltime: Over @ 1.724
+  Corners - Over Under Full Time h=10 fulltime: Over @ 1.943
+  Corners - Over Under Full Time h=10.5 fulltime: Over @ 2.16
+  Corners - Over Under Full Time h=11 fulltime: Over @ 2.52
+  Corners - Handicap h=-4 fulltime: 1 @ 2.28
+  Corners - Handicap h=-3.5 fulltime: 1 @ 2.01
+  Corners - Handicap h=-3 fulltime: 1 @ 1.833
+  Corners - Handicap h=-2.5 fulltime: 1 @ 1.666
+  Corners - Handicap h=-2 fulltime: 1 @ 1.502
+  Bookings - 1X2 h=0 fulltime: 1 @ 2.7
+  Bookings - Over Under Full Time h=2.5 fulltime: Over @ 1.342
+
+bookmaker williamhill: 120 markets → score/1x2 3, score/bothteamsscore 3, score/totals 12, score/spreads 11, score/drawnobet 1, null/firstgoal 1, score/teamtotals-team1 9, score/teamtotals-team2 4, score/toscore-team1 3, score/toscore-team2 3, score/wineitherh-team1 1, score/wineitherh-team2 1, score/winbothh-team1 1, score/winbothh-team2 1, score/correctscore 3, players_goals/players-anytimegoalscorer/PLAYER 3, players_assists/players-assists/PLAYER 1, players_shots/players-shots/PLAYER 1, players_shots_on_goal/players-shotsongoal/PLAYER 1, corners/1x2-corners 3, corners/totals-corners 12, corners/spreads-corners 19, corners/teamtotals-corners-team1 10, corners/teamtotals-corners-team2 7, score/doublechance 1, score/highestscoringh 1, players_tackles/players-tackles/PLAYER 1, null/firstcorner 1, players_goals/playertotals-goals/PLAYER 2
+  First Goal Full Time h=0 fulltime: 1 @ 1.4
+  Anytime Goal Scorer h=0 fulltime: Yes @ 11 (Smith, Adam)
+  Player Assists (incl. overtime) h=0 result: 1+ @ 6.5 (Smith, Adam)
+  Player Shots (incl. overtime) h=0 result: 1+ @ 1.917 (Smith, Adam)
+  Player Shots On Goal (incl. overtime) h=0 result: 1+ @ 4.05 (Smith, Adam)
+  Corners - 1X2 h=0 fulltime: 1 @ 1.208
+  Corners - Over Under Full Time h=6.5 fulltime: Over @ 1.08
+  Corners - Over Under Full Time h=7.5 fulltime: Over @ 1.2
+  Corners - Over Under Full Time h=8.5 fulltime: Over @ 1.4
+  Corners - Over Under Full Time h=9.5 fulltime: Over @ 1.746
+  Corners - Over Under Full Time h=10.5 fulltime: Over @ 2.2
+  Corners - Handicap h=-6.5 fulltime: 1 @ 5.75
+  Corners - Handicap h=-5.5 fulltime: 1 @ 3.9
