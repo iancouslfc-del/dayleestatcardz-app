@@ -1,0 +1,49 @@
+# Player-bet backtest: rebuilds the bets the app would have shown before
+# recent finished matches and checks what really happened. Report goes to
+# the "backtest" branch as report.txt. Run from Actions → Backtest.
+name: Backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "How many days back"
+        required: false
+        default: "28"
+      max:
+        description: "Max fixtures"
+        required: false
+        default: "60"
+
+permissions:
+  contents: write
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/cache/restore@v4
+        with:
+          path: .brief-cache
+          key: brief-cache-none
+          restore-keys: brief-cache-
+      - name: Backtest
+        env:
+          PITCHAPI_KEY: ${{ secrets.PITCHAPI_KEY }}
+          BT_DAYS: ${{ inputs.days }}
+          BT_MAX: ${{ inputs.max }}
+        run: node scripts/backtest.mjs
+      - name: Save the report
+        run: |
+          cd out-diag
+          git init -q -b backtest
+          git config user.name "dayleestatcardz-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add report.txt
+          git commit -q -m "Backtest $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" backtest

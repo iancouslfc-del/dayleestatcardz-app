@@ -10,6 +10,8 @@ on:
       - ".github/workflows/daily-brief.yml"
       - ".github/workflows/diagnose.yml"
       - ".github/workflows/ui-check.yml"
+      - ".github/workflows/backtest.yml"
+      - "helper/**"
       - "**.md"
   workflow_dispatch: {}
 
