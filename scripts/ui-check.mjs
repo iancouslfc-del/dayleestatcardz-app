@@ -50,6 +50,12 @@ if (methodHref) {
   await shot("05-match-cards", match, 10000);
   const summary = await page.evaluate(() => ({ ref: document.querySelector("#refWatch")?.innerText.slice(0, 400), answer: document.querySelector(".cm-answer")?.innerText }));
   say("referee watch:", JSON.stringify(summary.ref));
+  // ACCA + prices
+  await shot("15-hot-acca", "#/hot", 12000);
+  say("acca:", JSON.stringify(await page.evaluate(() => document.querySelector(".acca")?.innerText.slice(0, 1400))));
+  say("priced picks:", JSON.stringify(await page.evaluate(() => [...document.querySelectorAll(".hp-card")].filter((c) => c.querySelector(".px-row")).slice(0, 6).map((c) => c.innerText.replace(/\n+/g, " | ").slice(0, 260)))));
+  await page.evaluate(() => document.querySelector("[data-action=accaAi]")?.click()); await page.waitForTimeout(20000);
+  say("acca ai:", JSON.stringify(await page.evaluate(() => document.querySelector("#accaAi")?.innerText.slice(0, 900))));
   // LIVE screen
   await shot("13-live", "#/live", 30000);
   const lv = await page.evaluate(() => ({ cards: document.querySelectorAll(".lv-card").length, text: document.querySelector("#app")?.innerText.slice(0, 1500), snaps: [...LV.snaps.values()].map((e) => e.err || (e.s && `${e.s.display} ${e.s.score} corners ${JSON.stringify(e.s.ft && e.s.ft.corners)} cards ${JSON.stringify(e.s.ft && e.s.ft.cards)} players ${e.s.players.length}`)) }));
