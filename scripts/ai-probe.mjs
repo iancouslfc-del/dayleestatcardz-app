@@ -11,3 +11,13 @@ for (const [name, f] of tests) {
   catch (e) { console.log(`${name}: ERROR ${e.message}`); }
   await new Promise((ok) => setTimeout(ok, 50000));
 }
+
+// Helper check: does the live Cloudflare helper use match facts (ctx)?
+try {
+  const H = "https://dayleestatcardz.iancous-lfc.workers.dev";
+  const st = await (await fetch(H + "/status")).text();
+  console.log("helper status:", st);
+  const ctx = "Lawrence Vigouroux (Swansea City) saves, this season, games of 45+ minutes. Average 2.80 per game over 20 games. 4+ saves: home/away rule 4/10 = 40%; combined 6/20 = 30%. Poisson model from his average: 30%. Realistic chance (the lower of record and model): 30%.";
+  const r = await fetch(`${H}/ask?q=${encodeURIComponent("What's the percentage of Vigouroux making 4 saves?")}&ctx=${encodeURIComponent(ctx)}`);
+  console.log("helper ask:", r.status, (await r.text()).slice(0, 1200));
+} catch (e) { console.log("helper error:", e.message); }
