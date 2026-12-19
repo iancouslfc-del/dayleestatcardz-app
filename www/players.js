@@ -7,17 +7,19 @@
    ===================================================================== */
 "use strict";
 
+// lines  = lines the app may pick as "the" bet (boldest one still at 70%+)
+// ladder = every line shown on the card so you can see 1+, 2+, 3+, 4+ … side by side
 const PROP_DEFS = [
-  { stat: "shots",   name: "Shots",           chip: "shots",   lines: [0.5, 1.5, 2.5, 3.5] },
-  { stat: "sot",     name: "Shots on target", short: "SoT", chip: "sot", lines: [0.5, 1.5, 2.5] },
-  { stat: "tackles", name: "Tackles",         chip: "tackles", lines: [0.5, 1.5, 2.5, 3.5] },
-  { stat: "fouls",   name: "Fouls committed", short: "Fouls", chip: "fouls", lines: [0.5, 1.5, 2.5] },
-  { stat: "fouled",  name: "Times fouled",    short: "Times fouled", chip: "fouled", lines: [0.5, 1.5, 2.5, 3.5] },
-  { stat: "goals",   name: "Goals",           chip: "goals",   lines: [0.5, 1.5] },
+  { stat: "shots",   name: "Shots",           chip: "shots",   lines: [0.5, 1.5, 2.5, 3.5], ladder: [0.5, 1.5, 2.5, 3.5, 4.5] },
+  { stat: "sot",     name: "Shots on target", short: "SoT", chip: "sot", lines: [0.5, 1.5, 2.5], ladder: [0.5, 1.5, 2.5, 3.5] },
+  { stat: "tackles", name: "Tackles",         chip: "tackles", lines: [0.5, 1.5, 2.5, 3.5], ladder: [0.5, 1.5, 2.5, 3.5, 4.5] },
+  { stat: "fouls",   name: "Fouls committed", short: "Fouls", chip: "fouls", lines: [0.5, 1.5, 2.5], ladder: [0.5, 1.5, 2.5, 3.5] },
+  { stat: "fouled",  name: "Times fouled",    short: "Times fouled", chip: "fouled", lines: [0.5, 1.5, 2.5, 3.5], ladder: [0.5, 1.5, 2.5, 3.5, 4.5] },
+  { stat: "goals",   name: "Goals",           chip: "goals",   lines: [0.5, 1.5], ladder: [0.5, 1.5, 2.5] },
   { stat: "ga",      name: "Goal or assist",  chip: "goals",   lines: [0.5] },
   { stat: "assists", name: "Assists",         chip: "assists", lines: [0.5] },
   { stat: "cards",   name: "Cards",           chip: "cards",   lines: [0.5] },
-  { stat: "saves",   name: "Saves",           chip: "saves",   lines: [0.5, 1.5, 2.5, 3.5, 4.5] },
+  { stat: "saves",   name: "Saves",           chip: "saves",   lines: [0.5, 1.5, 2.5, 3.5, 4.5], ladder: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5] },
 ];
 const PL_CHIPS = [["best", "★ Best"], ["shots", "Shots"], ["sot", "On target"], ["tackles", "Tackles"], ["fouls", "Fouls"], ["fouled", "Fouled"], ["goals", "Goals"], ["assists", "Assists"], ["cards", "Cards"], ["saves", "Saves"]];
 const PL_MIN_MIN = 45, PL_MIN_N = 5, PL_SMALL_N = 3, PL_MIN_RATE = 70, PL_SCAN_DAYS = 7, PL_SCAN_MAX = 10;
@@ -81,7 +83,8 @@ function plSample(A, key, mode) {
     const t = side.team, isMe = (x) => !!x && (x.id === t.id || tName(x.name) === tName(t.name));
     return side.club.filter((m) => isMe(key === "home" ? m.home : m.away));
   }
-  return (mode === "all" ? side.allSample || side.sample : side.sample).filter((m) => m.cur);
+  const venue = side.venueSample || side.sample;
+  return (mode === "all" ? side.allSample || venue : venue).filter((m) => m.cur);
 }
 const seasonShort = (s) => { const m = String(s || "").match(/^(\d{4})\/(\d{4})$/); return m ? m[1].slice(2) + "/" + m[2].slice(2) : String(s || "this season"); };
 function plIds(A, mode) { return [...plSample(A, "home", mode), ...plSample(A, "away", mode)].map((m) => m.id); }
@@ -115,11 +118,15 @@ function buildPlayerProps(A, mode, opts = {}) {
     if (opts.team && opts.team !== "both" && opts.team !== key) continue;
     const side = A[key], team = side.team;
     const matches = plSample(A, key, mode);
+    const vIds = new Set(plSample(A, key, "venue").map((m) => m.id)), aIds = new Set(plSample(A, key, "all").map((m) => m.id));
+    const union = [...plSample(A, key, "all")]; for (const m of plSample(A, key, "venue")) if (!aIds.has(m.id)) union.push(m);
+    union.sort((x, y) => Date.parse(y.time) - Date.parse(x.time));
+    const inMode = (id) => (mode === "all" ? aIds : vIds).has(id);
     const players = new Map();
     let loaded = 0;
-    for (const m of matches) {
+    for (const m of union) {
       const pd = PL.data.get(m.id); if (!pd) continue;
-      loaded++;
+      if (inMode(m.id)) loaded++;
       const isHome = m.home.id === team.id || tName(m.home.name) === tName(team.name);
       const tId = isHome ? pd.homeId : pd.awayId;
       const opp = isHome ? m.away : m.home;
@@ -128,13 +135,15 @@ function buildPlayerProps(A, mode, opts = {}) {
         let rec = players.get(p.id);
         if (!rec) { rec = { id: p.id, name: p.n, img: p.img, pos: p.pos, apps: [] }; players.set(p.id, rec); }
         if (!rec.img && p.img) rec.img = p.img;
-        rec.apps.push({ m, opp, isHome, min: p.s.min, s: p.s, zf: p.zf || [], cardsOk: pd.cardsOk, lbl: p.lbl || {} });
+        rec.apps.push({ m, opp, isHome, min: p.s.min, s: p.s, zf: p.zf || [], cardsOk: pd.cardsOk, lbl: p.lbl || {}, v: vIds.has(m.id), a: aIds.has(m.id) });
       }
     }
     const extra = [...new Set(matches.filter((m) => m.compShort && !m.own).map((m) => m.compShort))];
     const desc = (mode === "all" ? `${team.name} all games` : `${team.name} ${key} games`) + ` · ${seasonShort(A.season)}` + (extra.length ? ` · inc. ${extra.join(", ")}` : "");
+    const enough = (a) => a.min === null || a.min === undefined || a.min >= PL_MIN_MIN;
     for (const rec of players.values()) {
-      const games = rec.apps.filter((a) => a.min === null || a.min === undefined || a.min >= PL_MIN_MIN);
+      const games = rec.apps.filter((a) => enough(a) && inMode(a.m.id));
+      const gV = rec.apps.filter((a) => enough(a) && a.v), gA = rec.apps.filter((a) => enough(a) && a.a);
       if (games.length < PL_SMALL_N) continue;
       const isGK = games.some((a) => a.s.saves !== null && a.s.saves !== undefined) || rec.pos === 0;
       const tackleLabel = games.filter((a) => a.lbl.tackles).length > games.length / 2 ? "Tackles won" : null;
@@ -163,7 +172,9 @@ function buildPlayerProps(A, mode, opts = {}) {
             else if (L.subs.includes(rec.id)) status = L.confirmed ? "On the bench" : "Predicted bench";
             else if (L.confirmed) status = "Not in squad";
           }
+          const lad = (gs) => { const vs = gs.map((a) => valueOf(def, a)).filter((v) => v !== null); return { n: vs.length, vals: vs, hits: (def.ladder || def.lines).map((l) => vs.filter((v) => v > l).length) }; };
           out.push({
+            ladder: def.ladder || def.lines, ladV: lad(gV), ladA: lad(gA), venueDesc: `${team.name} ${key} games`, allDesc: `${team.name} all games`,
             key: `${A.fixture.id}|${rec.id}|${def.stat}|${line}|${mode}`, comp: A.competition.code,
             fixture: { id: A.fixture.id, time: A.fixture.time, home: { name: A.fixture.home.name, img: A.fixture.home.img }, away: { name: A.fixture.away.name, img: A.fixture.away.img } },
             player: { id: rec.id, name: rec.name, img: rec.img, pos: POS[rec.pos] || (isGK ? "G" : null) },
@@ -228,7 +239,7 @@ function propCard(p, opts = {}) {
   const status = p.status || `45+ mins in ${p.played45} of ${p.teamGames}`;
   const statusCls = /Confirmed starter/.test(status) ? "ok" : /Not in squad|bench/i.test(status) ? "warn" : "";
   const anyZf = p.rows.some((r) => r.zf);
-  return `<article class="pcard${p.small ? " small" : ""}">
+  return `<article class="pcard${p.small ? " small" : ""}" data-pk="${esc(p.key)}">
     <div class="pc-fx">
       <button class="pc-fxlink" data-action="openFxPlayers" data-comp="${esc(p.comp)}" data-id="${esc(p.fixture.id)}">${crest(p.fixture.home)}${crest(p.fixture.away)}<span>${esc(p.fixture.home.name)} v ${esc(p.fixture.away.name)}</span></button>
       <span class="pc-ko">${kickoff(p.fixture.time)}</span>
@@ -245,6 +256,7 @@ function propCard(p, opts = {}) {
       <div class="r"><span class="lbl">Current streak</span><div class="pc-big"><b>${p.streak}</b><span>in a row</span></div></div>
     </div>
     <div class="pc-str"><span class="lbl">Trend strength</span>${strengthBar(p.score)}${p.below ? `<span class="dim small">Below ${PL_MIN_RATE}%</span>` : p.small ? `<span class="warn-t small">Small sample</span>` : ""}</div>
+    ${ladderHtml(p)}
     <div class="pc-hist">
       <div class="pc-hh"><span>Game history · ${PL_MIN_MIN}+ minutes · newest first</span><span class="lg"><i class="h"></i>Hit <i class="m"></i>Miss</span></div>
       <div class="hist-strip">${p.rows.map((r) => `<div class="hb">
@@ -258,6 +270,36 @@ function propCard(p, opts = {}) {
   </article>`;
 }
 
+// Ladder: every line (1+, 2+, 3+ …) with its real hit rate, home/away AND combined side by side.
+// Tap a line to make it the card's bet — the game history below re-marks hits for that line.
+function ladderHtml(p) {
+  const L = p.ladder, V = p.ladV, C = p.ladA;
+  if (!L || L.length < 2 || !V || !C) return "";
+  const def = PROP_DEFS.find((d) => d.stat === p.stat);
+  let last = L.length - 1;
+  for (let i = 0; i < L.length; i++) if (!(V.hits[i] || 0) && !(C.hits[i] || 0)) { last = i; break; }
+  const cell = (h, n) => (n ? `<b style="color:${colorOf({ pct: (100 * h) / n, n })}">${Math.round((100 * h) / n)}%</b><span>${h}/${n}</span>` : `<span class="dim">—</span>`);
+  const nm = (l) => (p.stat === "goals" && l === 0.5 ? "Anytime" : `${l + 0.5}+`);
+  return `<div class="pc-lad"><div class="lh"><span>${esc(def ? def.short || def.name : "")}</span><span>Home / away</span><span>Combined</span></div>
+    ${L.slice(0, last + 1).map((l, i) => `<button class="lr${l === p.line ? " on" : ""}" data-action="plLine" data-key="${esc(p.key)}" data-line="${l}"><span class="ln">${nm(l)}</span><span class="c">${cell(V.hits[i] || 0, V.n)}</span><span class="c">${cell(C.hits[i] || 0, C.n)}</span></button>`).join("")}
+    <div class="dim small lf">Home / away = ${esc(p.venueDesc || "venue games")} · Combined = ${esc(p.allDesc || "all games")} this season · ${PL_MIN_MIN}+ mins. Tap a line to see it game by game.</div></div>`;
+}
+function propAtLine(p, line) {
+  const def = PROP_DEFS.find((d) => d.stat === p.stat);
+  const rows = p.rows.map((r) => ({ ...r, hit: r.v === null ? null : r.v > line }));
+  const valid = rows.filter((r) => r.hit !== null), hits = valid.filter((r) => r.hit).length, n = valid.length;
+  let streak = 0; for (const r of valid) { if (r.hit) streak++; else break; }
+  const pct = n ? (100 * hits) / n : 0;
+  return { ...p, line, rows, hits, n, pct, streak, score: wilsonLB(hits, n), below: pct < PL_MIN_RATE,
+    label: propLabel(def, line, /Tackles won/.test(p.label) ? "Tackles won" : null), key: p.key.replace(/\|[\d.]+\|(\w+)$/, `|${line}|$1`) };
+}
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-action='plLine']"); if (!b) return;
+  const p = PL.rendered.get(b.dataset.key); if (!p) return;
+  const art = b.closest("article.pcard"); if (!art) return;
+  art.outerHTML = propCard(propAtLine(p, +b.dataset.line));
+});
+
 // ---------------------------------------------------------------------
 // Controls
 // ---------------------------------------------------------------------
@@ -269,7 +311,7 @@ function plModeToggle(A) {
   const hn = A ? esc(A.home.team.name) : "Home team", an = A ? esc(A.away.team.name) : "Away team";
   return `<div class="pl-tog">
     <button class="${PL.mode === "venue" ? "active" : ""}" data-action="plMode" data-mode="venue"><b>Home / away rule</b><span>${A ? `${hn} home · ${an} away` : "home team at home · away team away"}</span></button>
-    <button class="${PL.mode === "all" ? "active" : ""}" data-action="plMode" data-mode="all"><b>All games</b><span>this season, any venue</span></button></div>`;
+    <button class="${PL.mode === "all" ? "active" : ""}" data-action="plMode" data-mode="all"><b>Combined</b><span>all games this season, any venue</span></button></div>`;
 }
 
 // ---------------------------------------------------------------------
@@ -278,7 +320,7 @@ function plModeToggle(A) {
 function renderPlayersTab() {
   plInit();
   const A = S.analysis;
-  const ids = plIds(A, PL.mode);
+  const ids = [...new Set([...plIds(A, PL.mode), ...plIds(A, PL.mode === "all" ? "venue" : "all")])]; // both, so the ladder can show home/away and combined
   const missing = ids.filter((id) => !PL.data.has(id) && !PL.err.has(id));
   if (missing.length && !PL.busy) {
     PL.busy = true;
@@ -292,7 +334,7 @@ function renderPlayersTab() {
   const props = buildPlayerProps(A, PL.mode, { chip: PL.filter, team: PL.team, all: PL.filter !== "best" });
   const list = plFilterList(props, PL.filter, PL.filter === "best" ? 24 : 60);
   if (!list.length) {
-    html += missing.length ? skeleton(2, 260) : `<div class="card empty">${ICON.ball}<h3>No player lines at ${PL_MIN_RATE}%+</h3><p>No player hit ${PL_MIN_RATE}%+ on this market in at least ${PL_SMALL_N} games of ${PL_MIN_MIN}+ minutes this season${PL.mode === "venue" ? ". Try “All games” for a bigger sample." : "."}</p></div>`;
+    html += missing.length ? skeleton(2, 260) : `<div class="card empty">${ICON.ball}<h3>No player lines at ${PL_MIN_RATE}%+</h3><p>No player hit ${PL_MIN_RATE}%+ on this market in at least ${PL_SMALL_N} games of ${PL_MIN_MIN}+ minutes this season${PL.mode === "venue" ? ". Try “Combined” for a bigger sample." : "."}</p></div>`;
   } else {
     html += plListTitle(PL.filter === "best" ? "Best player bets" : null, props, `${props.length} qualifying`);
     html += list.map((p) => propCard(p)).join("");
@@ -311,7 +353,7 @@ function plSchedule() {
 function plNote() {
   return `<div class="note card small"><b>How player lines work.</b><ul>
     <li><b>This season only, every club game:</b> player lines use the team's games from this season in every competition the app can see — league, Champions League, Europa League, Conference League and domestic cups when the data server lists them. Europe and cup games are tagged under the date. Internationals don't count. Nothing from previous seasons.</li>
-    <li><b>Home / away rule</b> (default): home-team players use their team's home games this season, away-team players their away games. “All games” uses every venue — up to the last ${20} club games.</li>
+    <li><b>Home / away rule</b> (default): home-team players use their team's home games this season, away-team players their away games. “Combined” uses every venue — up to the last ${20} club games.</li>
     <li>Only appearances of <b>${PL_MIN_MIN}+ minutes</b> count. A line shows when the player hit it in ${PL_MIN_RATE}%+ of those games (${PL_MIN_N}+ games, or ${PL_SMALL_N}–${PL_MIN_N - 1} flagged “Small sample”). The boldest line that passes is shown.</li>
     <li>Stats come from PitchAPI's player stat lines. Cards come from the card events (regular time). Bookmakers may count tackles, shots and cards differently — check their rules.</li>
     <li><b>★ Best</b> shows only lines at ${PL_MIN_RATE}%+. Pick a market (Shots, Assists…) to see <b>every player ranked</b> by their real hit rate — including those below ${PL_MIN_RATE}% in amber/red.</li>
@@ -375,7 +417,7 @@ function renderPlayersScreen() {
   if (list.length) {
     html += plListTitle(PL.filter === "best" ? "Top player bets" : null, all, `${sc.analyses.length} of ${sc.fixtures.length} fixtures · ${all.length} lines`);
     html += list.map((p) => propCard(p)).join("");
-  } else if (!sc.running) html += `<div class="card empty">${ICON.ball}<h3>No player lines at ${PL_MIN_RATE}%+</h3><p>Try another market or “All games”.</p></div>`;
+  } else if (!sc.running) html += `<div class="card empty">${ICON.ball}<h3>No player lines at ${PL_MIN_RATE}%+</h3><p>Try another market or “Combined”.</p></div>`;
   else html += skeleton(2, 260);
   if (sc.errors.length) html += `<div class="note card small"><b>Skipped:</b><br>${sc.errors.map(esc).join("<br>")}</div>`;
   html += plNote();

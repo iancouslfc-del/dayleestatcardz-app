@@ -32,11 +32,17 @@ function facts(b) {
   return rows.sort((a, b) => b[0] - a[0]).slice(0, 120).map((r) => r[1]).join("\n");
 }
 
-async function ask(q, env) {
+async function ask(q, env, ctx) {
   const KEY = geminiKey(env);
   if (!KEY) return { error: "AI key not set on the helper" };
   const b = await (await fetch(BRIEF, { cf: { cacheTtl: 300 } })).json();
-  const prompt = `You are DayleeStatCardz, a football betting-stats assistant. Answer the user's question using ONLY the facts below (historical hit rates from our data, updated ${b.generatedAt}). Never invent odds, injuries, news or numbers. If the facts don't cover it, say so. Be direct and specific: name the bet, the record (e.g. 9/10) and why it's strong. Under 160 words. End with "Past hit rates, not guarantees. 18+".
+  const prompt = ctx
+    ? `You are DayleeStatCardz, a football betting-stats assistant. The user is looking at ONE match. Answer using ONLY the facts below, which the app calculated from real games. If a percentage is given, lead with it and explain in plain words how it was worked out (real record home/away and combined, the player's average, the Poisson model, the blend). Point out when a line looks too safe to be worth backing and suggest a bolder line from the ladder. Never invent odds, injuries, news or numbers. Under 170 words. End with "Past hit rates, not guarantees. 18+".
+MATCH FACTS:
+${ctx}
+
+QUESTION: ${q}`
+    : `You are DayleeStatCardz, a football betting-stats assistant. Answer the user's question using ONLY the facts below (historical hit rates from our data, updated ${b.generatedAt}). Never invent odds, injuries, news or numbers. If the facts don't cover it, say so. Be direct and specific: name the bet, the record (e.g. 9/10) and why it's strong. Under 160 words. End with "Past hit rates, not guarantees. 18+".
 FACTS:
 ${facts(b)}
 
@@ -72,7 +78,8 @@ export default {
       const ip = req.headers.get("CF-Connecting-IP") || "x", last = recent.get(ip) || 0;
       if (Date.now() - last < 6000) return json({ error: "One question every few seconds, please" }, 429);
       recent.set(ip, Date.now());
-      try { return json(await ask(q, env)); } catch (e) { return json({ error: "Helper error: " + e.message }, 500); }
+      const ctx = (url.searchParams.get("ctx") || "").trim().slice(0, 3000);
+      try { return json(await ask(q, env, ctx)); } catch (e) { return json({ error: "Helper error: " + e.message }, 500); }
     }
     if (url.pathname === "/status") return json({ ok: true, ai: !!geminiKey(env), refresh: !!ghToken(env) });
     return json({ ok: true, name: "DayleeStatCardz helper", ask: "/ask?q=What looks hot today?" });

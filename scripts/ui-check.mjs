@@ -50,6 +50,34 @@ if (methodHref) {
   await shot("05-match-cards", match, 10000);
   const summary = await page.evaluate(() => ({ ref: document.querySelector("#refWatch")?.innerText.slice(0, 400), answer: document.querySelector(".cm-answer")?.innerText }));
   say("referee watch:", JSON.stringify(summary.ref));
+  // Players tab with ladders
+  await page.evaluate(() => document.querySelector("[data-action=tab][data-tab=players]")?.click());
+  await page.waitForTimeout(35000);
+  await page.screenshot({ path: path.join(OUT, "10b-match-players.png"), fullPage: true });
+  const lad = await page.evaluate(() => ({ cards: document.querySelectorAll(".pcard").length, ladders: document.querySelectorAll(".pc-lad").length, first: document.querySelector(".pc-lad")?.innerText.slice(0, 300) }));
+  say("ladders:", JSON.stringify(lad));
+  // tap a ladder line
+  await page.evaluate(() => { const b = document.querySelectorAll(".pc-lad .lr")[1]; b && b.click(); });
+  await page.waitForTimeout(800);
+  say("after tap:", JSON.stringify(await page.evaluate(() => document.querySelector(".pcard .pc-prop")?.innerText)));
+  // Ask AI on the match: goalkeeper saves question
+  const gk = await page.evaluate(() => { try { const p = maPlayers(S.analysis).find((x) => x.apps.some((a) => a.s.saves !== null && a.s.saves !== undefined)); return p ? p.name.split(" ").pop() : null; } catch (e) { return "ERR " + e.message; } });
+  say("goalkeeper:", gk);
+  await page.evaluate((g) => maAsk(`What's the percentage of ${g} making 4 saves?`), gk || "keeper");
+  await page.waitForTimeout(25000);
+  const ans = await page.evaluate(() => document.querySelector("#maOut")?.innerText.slice(0, 1500));
+  say("match ask:", JSON.stringify(ans));
+  await page.evaluate(() => document.querySelector("#mAsk")?.scrollIntoView());
+  await page.screenshot({ path: path.join(OUT, "11-match-ask.png"), fullPage: true });
+  await page.evaluate(() => maAsk("over 9.5 corners")); await page.waitForTimeout(12000);
+  say("corners ask:", JSON.stringify(await page.evaluate(() => [...document.querySelectorAll("#maOut .ai-msg")].pop()?.innerText.slice(0, 600))));
+  // Combined toggle on a team tab
+  await page.evaluate(() => document.querySelector("[data-action=tab][data-tab=corners]")?.click());
+  await page.waitForTimeout(1000);
+  await page.evaluate(() => document.querySelector("[data-action=venue][data-v=all]")?.click());
+  await page.waitForTimeout(15000);
+  await page.screenshot({ path: path.join(OUT, "12-match-combined.png"), fullPage: true });
+  say("combined rule:", JSON.stringify(await page.evaluate(() => document.querySelector(".card.rule")?.innerText)));
 }
 await shot("08-hot", "#/hot", 6000);
 await page.goto(base + "#/search"); await settle(5000);

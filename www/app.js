@@ -195,9 +195,14 @@ function metricOf(mk, v, t) {
   return Math.min(v[0], v[1]);
 }
 
+// Which side (0 = home, 1 = away) the team was in match m. Combined samples mix venues.
+function teamIdx(side, m) {
+  const T = side.team || {}, is = (x) => !!x && (x.id === T.id || x.name === T.name);
+  return is(m.home) ? 0 : is(m.away) ? 1 : side.side === "home" ? 0 : 1;
+}
 function evalSide(side, mk, tab, period) {
-  const t = side.side === "home" ? 0 : 1;
   const rows = side.sample.map((m) => {
+    const t = teamIdx(side, m);
     const d = cachedDetail(m.id);
     const r = valuesFor(tab, period, m, d);
     if (!r.v) return { m, d, missing: r.missing, pending: r.pending };
@@ -206,7 +211,7 @@ function evalSide(side, mk, tab, period) {
   });
   const used = rows.filter((r) => r.v);
   const hits = used.filter((r) => r.hit).length;
-  return { side: side.side, rows, n: used.length, hits, pct: used.length ? (100 * hits) / used.length : null, pending: rows.some((r) => r.pending), sampleSize: side.sample.length };
+  return { side: side.side, team: side.team, rows, n: used.length, hits, pct: used.length ? (100 * hits) / used.length : null, pending: rows.some((r) => r.pending), sampleSize: side.sample.length };
 }
 
 function rateClass(p, n) { if (p === null || !n) return "na"; return p >= 70 ? "g" : p >= 50 ? "a" : "r"; }
@@ -406,8 +411,20 @@ async function viewMatch(code, id) {
   loadDetails(ids, () => { if (S.route === "match" && S.analysis && S.analysis.fixture.id === id) renderMatchBody(); });
 }
 
+// Team stats sample: "venue" = home team's last 10 HOME + away team's last 10 AWAY (the rule);
+// "all" = Combined, each team's last 10 in this competition at any venue.
+function applyVenue(A) {
+  S.venue = S.venue || store.get("venue", "venue");
+  for (const side of [A.home, A.away]) {
+    if (!side.venueSample) side.venueSample = side.sample;
+    side.sample = S.venue === "all" && Array.isArray(side.allSample) && side.allSample.length ? side.allSample : side.venueSample;
+  }
+}
+const sideWord = (side) => (S.venue === "all" ? "" : side.side + " ");
 function renderMatch() {
   const A = S.analysis, f = A.fixture;
+  applyVenue(A);
+  const comb = S.venue === "all";
   const fav = (t) => !!S.favTeams[t.id];
   const nH = A.home.sample.length, nA = A.away.sample.length;
   const why = (side) => side.sample.length >= 10 ? "" : `<span class="dim small" style="display:block;margin-top:3px">${esc(seasonsNote(side))}</span>`;
@@ -425,10 +442,12 @@ function renderMatch() {
     <div class="mh-foot">${f.referee ? `<span>Referee: <b style="color:var(--text)">${esc(f.referee)}</b></span>` : ""}${f.stadium ? `<span>${esc(f.stadium)}</span>` : ""}</div>
   </div>
   <div id="refWatch"></div>
+  <div class="venue-tog"><button class="${comb ? "" : "active"}" data-action="venue" data-v="venue"><b>Home / away</b><span>home team at home · away team away</span></button><button class="${comb ? "active" : ""}" data-action="venue" data-v="all"><b>Combined</b><span>last 10 at any venue</span></button></div>
   <div class="card rule">
-    <div class="r"><span class="ic">${ICON.home}</span><div><b>${esc(f.home.name)}</b>Last <span class="n ${nH < 10 ? "low" : ""}">${nH}</span> HOME matches${why(A.home)}</div></div>
-    <div class="r"><span class="ic">${ICON.plane}</span><div><b>${esc(f.away.name)}</b>Last <span class="n ${nA < 10 ? "low" : ""}">${nA}</span> AWAY matches${why(A.away)}</div></div>
+    <div class="r"><span class="ic">${ICON.home}</span><div><b>${esc(f.home.name)}</b>Last <span class="n ${nH < 10 ? "low" : ""}">${nH}</span> ${comb ? "matches · any venue" : "HOME matches"}${why(A.home)}</div></div>
+    <div class="r"><span class="ic">${ICON.plane}</span><div><b>${esc(f.away.name)}</b>Last <span class="n ${nA < 10 ? "low" : ""}">${nA}</span> ${comb ? "matches · any venue" : "AWAY matches"}${why(A.away)}</div></div>
   </div>
+  <div id="mAsk"></div>
   <div class="tabs">
     <div class="tabbar">${Object.keys(TAB_NAMES).map((t) => `<button class="${S.tab === t && S.period !== "TIPS" ? "active" : ""}" data-action="tab" data-tab="${t}">${TAB_NAMES[t]}</button>`).join("")}</div>
     ${S.tab === "players" ? plChipRow("plChipM") : `<div class="seg">${["H1", "H2", "FT"].map((p) => `<button class="${S.period === p ? "active" : ""}" data-action="period" data-period="${p}">${PERIODS[p]}</button>`).join("")}<button class="tips-btn ${S.period === "TIPS" ? "active" : ""}" data-action="period" data-period="TIPS">★ Tips</button></div>`}
@@ -436,6 +455,7 @@ function renderMatch() {
   <div id="mBody"></div>`;
   renderMatchBody();
   if (typeof fillRefWatch === "function") fillRefWatch(A);
+  if (typeof matchAskBox === "function") matchAskBox();
 }
 
 function renderMatchBody() {
@@ -502,9 +522,9 @@ function splitSwitch() {
 
 // Totals across a side's sample for the current tab + period, with each team's share.
 function sideTotals(side, tab, period) {
-  const t = side.side === "home" ? 0 : 1;
   const out = { n: 0, team: 0, opp: 0, total: 0, pending: 0, missing: 0, y: [0, 0], r: [0, 0], cardsSplit: tab === "cards" };
   for (const m of side.sample) {
+    const t = teamIdx(side, m);
     const r = valuesFor(tab, period, m, cachedDetail(m.id));
     if (!r.v) { if (r.pending) out.pending++; else out.missing++; continue; }
     out.n++; out.team += r.v[t]; out.opp += r.v[1 - t];
@@ -543,7 +563,7 @@ function openTotals(sideKey) {
   const A = S.analysis; if (!A) return;
   const side = A[sideKey];
   const mk = { metric: "total", line: -0.5 }; // every match "hits" — this view is about the numbers, not a market
-  openSheet({ title: `Total ${UNIT[S.tab]} · ${side.team.name}`, sub: `${PERIODS[S.period]} · last ${side.sample.length} ${side.side} matches`, tab: S.tab, period: S.period, totals: true, sides: [{ side, mk }] });
+  openSheet({ title: `Total ${UNIT[S.tab]} · ${side.team.name}`, sub: `${PERIODS[S.period]} · last ${side.sample.length} ${sideWord(side)}matches`, tab: S.tab, period: S.period, totals: true, sides: [{ side, mk }] });
 }
 
 function colorOf(res) { const c = rateClass(res.pct, res.n); return c === "g" ? "#1ee38b" : c === "a" ? "#ffb84d" : c === "r" ? "#ff4f6d" : "#5d6862"; }
@@ -555,8 +575,8 @@ function pill(res) {
 }
 function chartItemsFor(res) {
   return res.rows.slice().reverse().map((r) => {
-    const opp = res.side === "home" ? r.m.away : r.m.home; // samples are strictly home-only or away-only
-    const t = res.side === "home" ? 0 : 1;
+    const t = r.m.home && r.m.away ? (res.team ? teamIdx({ team: res.team, side: res.side }, r.m) : res.side === "home" ? 0 : 1) : 0;
+    const opp = t === 0 ? r.m.away : r.m.home;
     return { value: r.v ? r.x : null, hit: r.hit, split: r.v ? [r.v[t], r.v[1 - t]] : null, label: short3(opp.name), sub: new Date(r.m.time).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", timeZone: tz }) };
   });
 }
@@ -587,13 +607,12 @@ function openSheet(def) {
   if (def.note) html += `<p class="muted small" style="margin:4px 0 0">${def.note}</p>`;
   for (const { side, mk, label } of def.sides) {
     const res = evalSide(side, mk, tab, period);
-    const t = side.side === "home" ? 0 : 1;
-    html += `<div class="card side-block"><div class="side-head">${crest(side.team)}<div class="t"><b>${esc(label || side.team.name)}</b><span>Last ${side.sample.length} ${side.side.toUpperCase()} matches${side.sample.length < 10 ? " (only " + side.sample.length + " available)" : ""}</span></div>
+    html += `<div class="card side-block"><div class="side-head">${crest(side.team)}<div class="t"><b>${esc(label || side.team.name)}</b><span>Last ${side.sample.length} ${S.venue === "all" ? "matches · any venue" : side.side.toUpperCase() + " matches"}${side.sample.length < 10 ? " (only " + side.sample.length + " available)" : ""}</span></div>
       ${def.totals ? (() => { const T = sideTotals(side, tab, period); return `<div class="big">${T.total}<small>${per(T.total, T.n)} per game</small></div></div>`; })() : `<div class="big" style="color:${colorOf(res)}">${fmtPct(res.pct)}<small>${res.hits}/${res.n}${res.n < res.sampleSize ? ` · ${res.sampleSize - res.n} excluded` : ""}</small></div></div>`}
       <div style="margin-top:10px">${barChart(chartItemsFor(res), mk.line, { h: 140, aria: def.title, split: S.split && mk.metric === "total", id: "s" + side.side, noLine: def.totals })}</div>`;
     if (def.totals) { const T = sideTotals(side, tab, period); html += `<div class="tot-sheet"><span>Total <b>${T.total}</b> in ${T.n} games</span><span>${esc(side.team.name)} <b style="color:#1ee38b">${T.team}</b></span><span>Opponents <b style="color:#5fb4ff">${T.opp}</b></span></div>`; }
-    for (const r of res.rows) html += matchRow(r, t, tab, period, mk, def.totals);
-    if (side.sample.length < 10) html += `<p class="muted small" style="margin:10px 0 0">Fewer than 10 ${side.side} matches in this competition. ${esc(seasonsNote(side))}</p>`;
+    for (const r of res.rows) html += matchRow(r, teamIdx(side, r.m), tab, period, mk, def.totals);
+    if (side.sample.length < 10) html += `<p class="muted small" style="margin:10px 0 0">Fewer than 10 ${sideWord(side)}matches in this competition. ${esc(seasonsNote(side))}</p>`;
     html += `</div>`;
   }
   html += def.totals ? `<p class="dim small" style="margin-top:12px">Every row above is a real completed match. Matches with no data are excluded from the totals.</p>` : `<p class="dim small" style="margin-top:12px">Every row above is a real completed match. ✓ = won, ✗ = lost, – = excluded (no data, never counted as a loss).</p>`;
@@ -642,10 +661,10 @@ function tipLabel(cat, fam, subj, line, under) {
   return `${subj} ${under ? "under" : "over"} ${line} ${unit}`;
 }
 function evidenceLabel(side, metric) {
-  const nm = side.team.name, where = side.side;
-  if (metric === "team") return `${nm} ${where}`;
-  if (metric === "opp") return `${nm}'s ${where} opponents`;
-  return `${nm} ${where} games`;
+  const nm = side.team.name, where = S.venue === "all" ? "" : side.side + " ";
+  if (metric === "team") return S.venue === "all" ? nm : `${nm} ${side.side}`;
+  if (metric === "opp") return `${nm}'s ${where}opponents`;
+  return `${nm} ${where}games`;
 }
 
 // Each candidate = a family (category, period, market type, subject, over/under) and a line.
@@ -931,6 +950,11 @@ document.addEventListener("click", async (ev) => {
     $("#fxWrap").innerHTML = skeleton(5);
     try { const list = await loadFixtures(S.comp); $("#fxWrap").innerHTML = fixtureList(list, false); $("#hsFix") && ($("#hsFix").textContent = list.length); }
     catch (e) { $("#fxWrap").innerHTML = errorBox(e, "reload"); }
+  } else if (a === "venue") {
+    S.venue = b.dataset.v; store.set("venue", S.venue);
+    const y = window.scrollY; renderMatch(); window.scrollTo(0, y);
+    const A = S.analysis, id = A.fixture.id;
+    loadDetails([...new Set([...A.home.sample, ...A.away.sample].map((m) => m.id))], () => { if (S.route === "match" && S.analysis && S.analysis.fixture.id === id) renderMatchBody(); });
   } else if (a === "tab") {
     const wasPlayers = S.tab === "players";
     S.tab = b.dataset.tab; store.set("tab", S.tab);
