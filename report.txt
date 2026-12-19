@@ -1,0 +1,26 @@
+LIVE MODEL BACKTEST (at half-time) · 2026-12-19T11:24:32.379Z
+101+ finished matches, last 40 days (PL, ELC, PD, SA, BL1, FL1, CL, EL). Pre-match averages from games before kick-off only.
+
+=== goals (3 matches) — over lines not yet won at half-time ===
+a=0.5                 lines 0  Brier NaN  says NaN% real NaN%  | 
+a=1                   lines 0  Brier NaN  says NaN% real NaN%  | 
+a=2                   lines 0  Brier NaN  says NaN% real NaN%  | 
+a=4                   lines 0  Brier NaN  says NaN% real NaN%  | 
+a=8                   lines 0  Brier NaN  says NaN% real NaN%  | 
+a=∞ (pre-match only)  lines 0  Brier NaN  says NaN% real NaN%  | 
+
+=== corners (150 matches) — over lines not yet won at half-time ===
+a=0.5                 lines 1040  Brier 0.2205  says 49.5% real 53.0%  | 60s: 54/78=69%  70s: 62/95=65%  80s: 84/114=74%  90s: 118/143=83%
+a=1                   lines 1062  Brier 0.2159  says 50.1% real 52.9%  | 60s: 53/82=65%  70s: 64/93=69%  80s: 88/120=73%  90s: 127/153=83%
+a=2                   lines 1081  Brier 0.2104  says 50.1% real 53.5%  | 60s: 49/83=59%  70s: 64/94=68%  80s: 95/125=76%  90s: 132/150=88%
+a=4                   lines 1106  Brier 0.1993  says 49.4% real 52.6%  | 60s: 45/84=54%  70s: 66/97=68%  80s: 105/131=80%  90s: 129/141=91%
+a=8                   lines 1126  Brier 0.1877  says 49.0% real 52.4%  | 60s: 56/84=67%  70s: 67/102=66%  80s: 99/119=83%  90s: 136/144=94%
+a=∞ (pre-match only)  lines 1175  Brier 0.1695  says 48.5% real 51.4%  | 60s: 53/82=65%  70s: 77/106=73%  80s: 104/125=83%  90s: 148/153=97%
+
+=== cards (150 matches) — over lines not yet won at half-time ===
+a=0.5                 lines 764  Brier 0.2281  says 44.9% real 42.5%  | 60s: 24/48=50%  70s: 27/59=46%  80s: 46/62=74%  90s: 62/81=77%
+a=1                   lines 783  Brier 0.2128  says 45.2% real 45.3%  | 60s: 41/62=66%  70s: 48/75=64%  80s: 48/66=73%  90s: 62/77=81%
+a=2                   lines 807  Brier 0.1956  says 45.5% real 47.2%  | 60s: 30/55=55%  70s: 54/73=74%  80s: 67/80=84%  90s: 63/76=83%
+a=4                   lines 831  Brier 0.1851  says 45.4% real 48.3%  | 60s: 43/70=61%  70s: 44/59=75%  80s: 78/92=85%  90s: 71/80=89%
+a=8                   lines 846  Brier 0.1803  says 46.3% real 49.6%  | 60s: 42/66=64%  70s: 53/67=79%  80s: 71/83=86%  90s: 92/100=92%
+a=∞ (pre-match only)  lines 847  Brier 0.1767  says 47.0% real 49.9%  | 60s: 36/56=64%  70s: 56/70=80%  80s: 67/80=84%  90s: 99/109=91%
