@@ -50,12 +50,13 @@ QUESTION: ${q}`;
   for (const model of MODELS) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${KEY}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 400 } }) });
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 2048 } }) });
     if (r.status === 429) return { error: "AI is busy — try again in a minute" };
     if (r.status !== 200) continue;
     const j = await r.json();
-    const text = j?.candidates?.[0]?.content?.parts?.map((p) => p.text).join("").trim();
-    if (text) return { answer: text, model };
+    const c = j?.candidates?.[0];
+    const text = c?.content?.parts?.filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
+    if (text && (c.finishReason !== "MAX_TOKENS" || text.length > 300)) return { answer: text, model };
   }
   return { error: "AI unavailable right now" };
 }

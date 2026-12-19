@@ -207,7 +207,7 @@ async function maAsk(q) {
       const r = await window.Engine.fetchText(`${aiUrl()}/ask?q=${encodeURIComponent(q)}&ctx=${encodeURIComponent(ctx.slice(0, 2800))}`);
       const j = r.status === 200 ? JSON.parse(r.body) : null;
       // An older helper ignores the match facts and may say it has no data: then the app's own working is better.
-      if (j && j.answer && !(local && /(do(es)? not|don't|doesn't) (cover|contain|include|have)|no (data|stats|information)/i.test(j.answer))) { text = j.answer; src = "ai"; }
+      if (j && j.answer && j.answer.length > 80 && !(local && /(do(es)? not|don't|doesn't) (cover|contain|include|have)|no (data|stats|information)/i.test(j.answer))) { text = j.answer; src = "ai"; }
     } catch {}
   }
   if (!text) {
