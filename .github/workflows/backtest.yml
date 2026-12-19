@@ -14,6 +14,10 @@ on:
         description: "Max fixtures"
         required: false
         default: "60"
+      script:
+        description: "backtest or live-backtest"
+        required: false
+        default: "backtest"
 
 permissions:
   contents: write
@@ -37,7 +41,7 @@ jobs:
           PITCHAPI_KEY: ${{ secrets.PITCHAPI_KEY }}
           BT_DAYS: ${{ inputs.days }}
           BT_MAX: ${{ inputs.max }}
-        run: node scripts/backtest.mjs
+        run: node scripts/${{ inputs.script || 'backtest' }}.mjs
       - name: Save the report
         run: |
           cd out-diag
