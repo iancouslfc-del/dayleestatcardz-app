@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import { addOdds, ensureMarkets } from "./odds.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WWW = path.join(ROOT, "www");
@@ -75,7 +76,7 @@ const CMX = G("CM"), cmBuild = G("cmBuild"), cmAnalyse = G("cmAnalyse"), cmWeath
 plInit();
 
 const r2 = (x) => Math.round(x * 10) / 10;
-const slimTip = (t) => ({ label: t.label, cat: t.cat, period: t.period, dir: t.dir, line: t.line, pooled: r2(t.pooled), hits: t.hits, n: t.n, score: t.score, small: !!t.small, strong: !!t.strong,
+const slimTip = (t) => ({ label: t.label, cat: t.cat, period: t.period, dir: t.dir, line: t.line, fam: t.fam, subj: t.subj, pooled: r2(t.pooled), hits: t.hits, n: t.n, score: t.score, small: !!t.small, strong: !!t.strong,
   legs: t.legs.map((l) => ({ label: l.label, hits: l.res.hits, n: l.res.n, pct: r2(l.res.pct) })) });
 const slimLad = (l) => (l ? { n: l.n, hits: l.hits, avg: Math.round(l.avg * 100) / 100 } : null);
 const slimProp = (p) => ({ ...p, ladV: slimLad(p.ladV), ladA: slimLad(p.ladA), pct: r2(p.pct), rows: p.rows.map((r) => ({ v: r.v, hit: r.hit, min: r.min, zf: r.zf, home: r.home, date: r.date, opp: { name: r.opp.name, img: r.opp.img }, cs: r.cs || null })) });
@@ -226,6 +227,10 @@ for (const f of fixtures) {
     log(`${i}/${fixtures.length} ${f.home.name} v ${f.away.name}: ERROR ${e.message}`);
   }
 }
+
+// ---------- 2b. real bookmaker prices (optional: ODDSPAPI secret) ----------
+await ensureMarkets(store, log);
+await addOdds(brief, store, log);
 
 // ---------- 2c. AI notes (optional): a free Gemini key in the GEMINI_API_KEY secret writes "why it's hot"
 // for the top picks and a short summary. Everyone using the app sees them; nobody else needs a key.

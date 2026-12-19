@@ -873,3 +873,9 @@ pre.raw { max-height: 320px; overflow: auto; font-size: 11px; background: #000; 
 .pc-real { display: flex; align-items: baseline; gap: 10px; margin: 0 14px 6px; padding: 9px 12px; border-radius: 12px; background: var(--card-3); }
 .pc-real .lbl { flex: none; }
 .pc-real b { font-size: 22px; }
+
+/* Real bookmaker prices */
+.px-row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.px-row b { color: var(--text); }
+.px-val { color: #06140d; background: var(--green); font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+.px-no { color: var(--muted); }

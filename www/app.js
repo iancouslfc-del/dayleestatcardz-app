@@ -770,6 +770,7 @@ function tipCard(t, idx, rank) {
   return `<button class="card tip" data-action="tip" data-i="${idx}">
     <div class="tip-top">${rank ? `<span class="rank">${rank}</span>` : ""}<div class="tip-main"><div class="tip-label">${esc(t.label)}</div><div class="tip-sub">${PERIOD_SHORT[t.period]} · ${TAB_NAMES[t.cat]}${t.small ? ` · <span class="warn-t">Small sample</span>` : t.strong ? ` · <span class="ok-t">Strong trend</span>` : ""}</div></div>${ring(t.pooled, 48)}</div>
     ${t.legs.map((l) => `<div class="evi"><span>${esc(l.label)}</span><i class="evbar"><i style="width:${l.res.pct}%;background:${colorOf(l.res)}"></i></i><b style="color:${colorOf(l.res)}">${l.res.hits}/${l.res.n}</b></div>`).join("")}
+    ${typeof tipPrice === "function" && typeof BR !== "undefined" && BR.data ? priceHtml(tipPrice((BR.data.fixtures || []).find((x) => x.id === S.analysis.fixture.id), t), t.hits, t.n) : ""}
   </button>`;
 }
 

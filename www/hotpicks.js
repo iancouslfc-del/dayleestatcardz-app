@@ -19,6 +19,32 @@ function hpWilsonLow(k, n, z = 1.2816) {
 }
 const hpHeat = (k, n) => Math.round(100 * hpWilsonLow(k, n));
 
+// ---------- Real bookmaker prices (from the research run, OddsPapi free plan) ----------
+const ODDS_STAT = { goals: ["score"], corners: ["corners"], cards: ["cards", "bookings", "yellowcards"] };
+// t: a tip with cat, period, fam ("total" | "team"), subj ("home" | "away"), dir, line.
+// Returns { b365, pin, fair } — fair = the bookies' real chance (Pinnacle with its margin removed).
+function tipPrice(f, t) {
+  if (!f || !f.odds || !t || !t.fam) return null;
+  const type = t.fam === "total" ? "totals" : t.fam === "team" ? (t.subj === "home" ? "teamtotals-team1" : "teamtotals-team2") : null;
+  if (!type) return null;
+  const on = t.dir === "under" ? "Under" : "Over", off = on === "Over" ? "Under" : "Over";
+  for (const st of ODDS_STAT[t.cat] || []) {
+    const k = (o) => `${st}|${type}|${t.period}|${t.line}|${o}`;
+    const b = f.odds.b365 && f.odds.b365[k(on)], p = f.odds.pin && f.odds.pin[k(on)], po = f.odds.pin && f.odds.pin[k(off)], bo = f.odds.b365 && f.odds.b365[k(off)];
+    if (!b && !p) continue;
+    const fair = p && po ? (1 / p) / (1 / p + 1 / po) : b && bo ? (1 / b) / (1 / b + 1 / bo) : 1 / (p || b);
+    return { b365: b || null, pin: p || null, fair, at: f.odds.at };
+  }
+  return null;
+}
+// Our cautious chance (low end of the record's range) vs the bookies' chance.
+function priceHtml(pr, hits, n) {
+  if (!pr) return "";
+  const ours = hpWilsonLow(hits, n), edge = ours - pr.fair;
+  const best = Math.max(pr.b365 || 0, pr.pin || 0);
+  return `<div class="px-row">${pr.b365 ? `<span>bet365 <b>${pr.b365.toFixed(2)}</b></span>` : ""}${pr.pin ? `<span>Pinnacle <b>${pr.pin.toFixed(2)}</b></span>` : ""}<span>Bookies' chance <b>${Math.round(100 * pr.fair)}%</b></span>${edge > 0.03 ? `<span class="px-val">Value ✓ ours ${Math.round(100 * ours)}%</span>` : `<span class="px-no">No edge</span>`}</div>${edge > 0.03 && best ? "" : ""}`;
+}
+
 // Every pick in the brief, ranked. Keys are stable so the GitHub AI notes line up with app cards.
 function hotPicks(d) {
   const out = [];
@@ -35,7 +61,7 @@ function hotPicks(d) {
     for (const t of f.tips || []) {
       if (t.small) continue;
       out.push({ key: `t|${f.id}|${t.cat}|${t.period}|${t.label}`, type: "team", f, fx, title: `${t.label}`, who: fx, sub: `${HP_PER[t.period] || t.period} · ${t.cat}`,
-        hits: t.hits, n: t.n, heat: hpHeat(t.hits, t.n), legs: t.legs, cat: t.cat, period: t.period, link: `#/match/${f.comp}/${f.id}`, tab: t.cat });
+        hits: t.hits, n: t.n, heat: hpHeat(t.hits, t.n), legs: t.legs, cat: t.cat, period: t.period, tip: t, price: tipPrice(f, t), link: `#/match/${f.comp}/${f.id}`, tab: t.cat });
     }
     for (const c of (f.cm && f.cm.picks) || []) {
       out.push({ key: `c|${f.id}|${c.pid}`, type: "card", f, fx, title: "To be carded", who: c.name, sub: `${c.team}${c.role ? " · " + c.role : ""}`,
@@ -75,6 +101,7 @@ function hpCard(p, i) {
     <a class="hp-top" href="${p.link}" data-action="hpOpen" data-tab="${p.tab || ""}">${crest(p.f.home)}${crest(p.f.away)}<span>${esc(p.fx)}</span><em>${ko}</em></a>
     <a class="hp-main" href="${p.link}" data-action="hpOpen" data-tab="${p.tab || ""}">${face}<div><b>${esc(p.title)}</b><span>${esc(p.type === "team" ? p.sub : p.who + " · " + p.sub)}</span></div>${right}</a>
     <div class="hp-chips">${chips}<span class="hp-n">${p.hits}/${p.n}</span></div>
+    ${p.type === "team" ? priceHtml(p.price, p.hits, p.n) : ""}
     <button class="hp-why" data-action="hpWhy" data-i="${i}">${ai ? "✦ AI: why it's hot" : "Why it's hot"} ›</button>
     <div class="hp-why-t" hidden>${esc(ai || hpWhy(p))}</div>
   </div>`;

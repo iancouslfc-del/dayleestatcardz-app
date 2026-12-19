@@ -42,6 +42,7 @@ jobs:
       - name: Research today's fixtures
         env:
           PITCHAPI_KEY: ${{ secrets.PITCHAPI_KEY }}
+          ODDSPAPI: ${{ secrets.ODDSPAPI }}
           FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GEMINI }}
         run: node scripts/daily-brief.mjs
