@@ -172,7 +172,7 @@ function buildPlayerProps(A, mode, opts = {}) {
             else if (L.subs.includes(rec.id)) status = L.confirmed ? "On the bench" : "Predicted bench";
             else if (L.confirmed) status = "Not in squad";
           }
-          const lad = (gs) => { const vs = gs.map((a) => valueOf(def, a)).filter((v) => v !== null); return { n: vs.length, vals: vs, hits: (def.ladder || def.lines).map((l) => vs.filter((v) => v > l).length) }; };
+          const lad = (gs) => { const vs = gs.map((a) => valueOf(def, a)).filter((v) => v !== null); return { n: vs.length, vals: vs, avg: vs.length ? vs.reduce((t, v) => t + v, 0) / vs.length : 0, hits: (def.ladder || def.lines).map((l) => vs.filter((v) => v > l).length) }; };
           out.push({
             ladder: def.ladder || def.lines, ladV: lad(gV), ladA: lad(gA), venueDesc: `${team.name} ${key} games`, allDesc: `${team.name} all games`,
             key: `${A.fixture.id}|${rec.id}|${def.stat}|${line}|${mode}`, comp: A.competition.code,

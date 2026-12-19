@@ -147,7 +147,11 @@ for (const [i, f] of fx.entries()) {
       const L = p.ladder || [], li = L.indexOf(p.line);
       const allHit = p.ladA && li >= 0 && p.ladA.n ? p.ladA.hits[li] / p.ladA.n : null;
       const last5 = p.rows.filter((x) => x.hit !== null).slice(0, 5);
-      recs.push({ comp: f.comp, fx: f.name, stat: p.stat, line: p.line, pred: p.pct, n: p.n, starter: /starter/i.test(st), confirmed: /Confirmed starter/.test(st), shown: shown.has(p.key),
+      const pois = (lam, k) => { let t = Math.exp(-lam), c = t; for (let j = 1; j < k; j++) { t *= lam / j; c += t; } return Math.max(0, 1 - c); };
+      const k = p.line + 0.5, A2 = p.ladA || { n: 0, hits: [], avg: 0 }, hA = li >= 0 ? A2.hits[li] || 0 : 0;
+      const pm = pois(A2.avg || avg, k), pv = pois(avg, k);
+      const est = { E1: p.pct / 100, E2: A2.n ? hA / A2.n : p.pct / 100, E3: pm, E4: (hA + 5 * pm) / (A2.n + 5), E5: (hA + 10 * pm) / (A2.n + 10), E6: (p.hits + hA + 8 * pm) / (p.n + A2.n + 8), E7: Math.min(pm, A2.n ? hA / A2.n : 1) };
+      recs.push({ est, comp: f.comp, fx: f.name, stat: p.stat, line: p.line, pred: p.pct, n: p.n, starter: /starter/i.test(st), confirmed: /Confirmed starter/.test(st), shown: shown.has(p.key),
         played, min, v, hit: v === null || v === undefined ? null : v > p.line, avg, allHit, last5ok: last5.length === 5 && last5.every((x) => x.hit),
         lower: v === null || v === undefined ? null : v > p.line - 1, small: p.small, pos: p.player.pos, name: p.player.name });
     }
@@ -198,6 +202,23 @@ for (const [k, rs] of [...group(recs, (r) => r.stat)].sort()) {
   const a = rs.filter((r) => r.allHit !== null && r.allHit >= 0.7 && r.avg >= r.line + 1);
   say(row(k + " +rules", a));
 }
+say("");
+say("=== Which estimate is honest? (Brier: lower = better; 'picks' = bets the estimate rates 70%+) ===");
+const ESTS = { E1: "App now: home/away hit rate", E2: "Combined hit rate", E3: "Poisson from combined average", E4: "Combined + model (5 games)", E5: "Combined + model (10 games)", E6: "Both samples + model (8)", E7: "Lower of combined & model" };
+for (const stat of ["ALL", "tackles", "shots", "sot", "fouls", "fouled", "saves"]) {
+  const s = recs.filter(settled).filter((r) => stat === "ALL" || r.stat === stat); if (!s.length) continue;
+  say(`-- ${stat} (${s.length} settled)`);
+  for (const [k, lab] of Object.entries(ESTS)) {
+    const br = s.reduce((t, r) => t + (r.est[k] - (r.hit ? 1 : 0)) ** 2, 0) / s.length;
+    const avgE = s.reduce((t, r) => t + r.est[k], 0) / s.length, real = s.filter((r) => r.hit).length / s.length;
+    const pk = s.filter((r) => r.est[k] >= 0.7), pkh = pk.filter((r) => r.hit).length;
+    const pk8 = s.filter((r) => r.est[k] >= 0.8), pk8h = pk8.filter((r) => r.hit).length;
+    say(`${lab.padEnd(34)} Brier ${br.toFixed(3)}  says ${(100 * avgE).toFixed(1)}% vs real ${(100 * real).toFixed(1)}%  | 70%+: ${pk.length} bets won ${pct(pkh, pk.length)} | 80%+: ${pk8.length} won ${pct(pk8h, pk8.length)}`);
+  }
+}
+say("");
+say("=== Calibration of 'Combined + model (5)' ===");
+for (const [lo, hi] of [[0.5, 0.6], [0.6, 0.7], [0.7, 0.8], [0.8, 0.9], [0.9, 1.01]]) { const s = recs.filter(settled).filter((r) => r.est.E4 >= lo && r.est.E4 < hi); say(`${Math.round(lo * 100)}-${Math.round(Math.min(hi, 1) * 100)}%: ${s.length} bets, real ${pct(s.filter((r) => r.hit).length, s.length)}`); }
 say("");
 say("=== Tackles misses (first 25) ===");
 for (const r of tk.filter((r) => settled(r) && !r.hit).slice(0, 25)) say(`${r.name} (${r.pos || "?"}) ${r.line + 0.5}+ — app ${r.pred.toFixed(0)}% (n ${r.n}, avg ${r.avg.toFixed(1)}), got ${r.v} in ${r.min}' · ${r.fx}`);
