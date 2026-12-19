@@ -151,7 +151,7 @@ for (const [i, f] of fx.entries()) {
       const k = p.line + 0.5, A2 = p.ladA || { n: 0, hits: [], avg: 0 }, hA = li >= 0 ? A2.hits[li] || 0 : 0;
       const pm = pois(A2.avg || avg, k), pv = pois(avg, k);
       const est = { E1: p.pct / 100, E2: A2.n ? hA / A2.n : p.pct / 100, E3: pm, E4: (hA + 5 * pm) / (A2.n + 5), E5: (hA + 10 * pm) / (A2.n + 10), E6: (p.hits + hA + 8 * pm) / (p.n + A2.n + 8), E7: Math.min(pm, A2.n ? hA / A2.n : 1) };
-      recs.push({ est, comp: f.comp, fx: f.name, stat: p.stat, line: p.line, pred: p.pct, n: p.n, starter: /starter/i.test(st), confirmed: /Confirmed starter/.test(st), shown: shown.has(p.key),
+      recs.push({ est, comp: f.comp, fx: f.name, stat: p.stat, line: p.line, pred: p.real ?? p.pct, n: p.n, starter: /starter/i.test(st), confirmed: /Confirmed starter/.test(st), shown: shown.has(p.key),
         played, min, v, hit: v === null || v === undefined ? null : v > p.line, avg, allHit, last5ok: last5.length === 5 && last5.every((x) => x.hit),
         lower: v === null || v === undefined ? null : v > p.line - 1, small: p.small, pos: p.player.pos, name: p.player.name });
     }

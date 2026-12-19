@@ -29,7 +29,7 @@ function hotPicks(d) {
       const vals = (p.rows || []).filter((r) => r.v !== null && r.v !== undefined);
       const avg = vals.length ? vals.reduce((a, r) => a + r.v, 0) / vals.length : null;
       out.push({ key: "p|" + p.key, type: "player", f, fx, title: p.label, who: p.player.name, sub: p.team.name, player: p.player, team: p.team,
-        hits: p.hits, n: p.n, streak: p.streak, heat: hpHeat(p.hits, p.n), avg, line: p.line, desc: p.desc, status: p.status,
+        hits: p.hits, n: p.n, streak: p.streak, heat: p.real !== undefined ? Math.round(p.real) : hpHeat(p.hits, p.n), avg, line: p.line, desc: p.desc, status: p.status,
         chips: vals.slice(0, 10).map((r) => ({ v: r.v, hit: !!r.hit })), link: `#/match/${f.comp}/${f.id}`, tab: "players" });
     }
     for (const t of f.tips || []) {

@@ -100,8 +100,8 @@ function maPlayerCalc(p, st, k) {
   if (K) {
     res.hv = ven.filter((x) => x.v >= K).length; res.ha = all.filter((x) => x.v >= K).length;
     res.model = poissonAtLeast(avg, K);
-    // Blend: the model counts as 5 extra games, so small samples lean on it and big samples on the real record.
-    res.blend = (res.ha + 5 * res.model) / (all.length + 5);
+    // Realistic = the lower of his combined record and the model (the measure that matched real results in the backtest).
+    res.blend = Math.min(res.ha / all.length, res.model);
   }
   return res;
 }
@@ -110,7 +110,7 @@ function maPlayerFacts(c, A) {
   const nm = c.p.name, s = c.st.name, sideTxt = `${c.p.team.name} ${c.p.key} games`;
   const last = c.all.slice(0, 10).map((x) => `${x.v} v ${x.a.opp} (${x.a.home ? "H" : "A"})`).join(", ");
   let t = `${nm} (${c.p.team.name}) ${s}, this season, games of ${PL_MIN_MIN}+ minutes. Average ${c.avg.toFixed(2)} per game over ${c.all.length} games.`;
-  if (c.k) t += ` ${c.k}+ ${s}: home/away rule (${sideTxt}) ${c.hv}/${c.ven.length} = ${maPct(c.hv, c.ven.length)}%; combined (all games) ${c.ha}/${c.all.length} = ${maPct(c.ha, c.all.length)}%. Poisson model from his average: ${Math.round(100 * c.model)}%. Blended estimate (record weighted with model as 5 extra games): ${Math.round(100 * c.blend)}%.`;
+  if (c.k) t += ` ${c.k}+ ${s}: home/away rule (${sideTxt}) ${c.hv}/${c.ven.length} = ${maPct(c.hv, c.ven.length)}%; combined (all games) ${c.ha}/${c.all.length} = ${maPct(c.ha, c.all.length)}%. Poisson model from his average: ${Math.round(100 * c.model)}%. Realistic chance (the lower of the combined record and the model — this measure matched real results in a 2,130-bet backtest, where raw home/away hit rates of ~85% only won ~65%): ${Math.round(100 * c.blend)}%.`;
   t += ` Ladder (combined): ${c.ladder.map((l) => `${l.k}+ ${l.ha}/${l.na}`).join(", ")}.`;
   t += ` Last 10 (newest first): ${last}.`;
   return t;
@@ -119,7 +119,7 @@ function maPlayerFacts(c, A) {
 function maPlayerHtml(c) {
   const row = (l) => `<tr class="${c.k === l.k ? "on" : ""}"><td><b>${l.k}+</b></td><td>${l.nv ? `${maPct(l.hv, l.nv)}% <span class="dim">${l.hv}/${l.nv}</span>` : "—"}</td><td>${maPct(l.ha, l.na)}% <span class="dim">${l.ha}/${l.na}</span></td><td>${Math.round(100 * poissonAtLeast(c.avg, l.k))}%</td></tr>`;
   let h = `<div class="calc"><b>${esc(c.p.name)}</b> · ${esc(c.st.name)} · avg <b>${c.avg.toFixed(1)}</b> a game (${c.all.length} games, ${PL_MIN_MIN}+ mins)`;
-  if (c.k) h += `<div style="margin-top:6px"><b class="big">${Math.round(100 * c.blend)}%</b> chance of <b>${c.k}+ ${esc(c.st.name)}</b><div class="dim small">Blend of his real record (${c.ha}/${c.all.length}) and a Poisson model from his average (${Math.round(100 * c.model)}%).</div></div>`;
+  if (c.k) h += `<div style="margin-top:6px"><b class="big">${Math.round(100 * c.blend)}%</b> chance of <b>${c.k}+ ${esc(c.st.name)}</b><div class="dim small">Realistic chance: the lower of his real record (${c.ha}/${c.all.length}) and a model from his average (${Math.round(100 * c.model)}%). Backtested: it's the figure that matches what really happens.</div></div>`;
   h += `<table class="ma-t"><tr><th>Line</th><th>Home/away</th><th>Combined</th><th>Model</th></tr>${c.ladder.map(row).join("")}</table></div>`;
   return h;
 }
@@ -187,7 +187,7 @@ async function maAsk(q) {
       await maEnsurePlayers(A);
       const pl = maFindPlayer(maPlayers(A), pq.ql);
       if (pl && pq.st) calc = maPlayerCalc(pl, pq.st, pq.k);
-      if (calc) { html = maPlayerHtml(calc); facts = maPlayerFacts(calc, A); local = calc.k ? `${calc.p.name} has had ${calc.k}+ ${calc.st.name} in ${calc.ha} of ${calc.all.length} games this season (${maPct(calc.ha, calc.all.length)}%). His average is ${calc.avg.toFixed(1)}, which a Poisson model turns into ${Math.round(100 * calc.model)}%. Blending the two gives ${Math.round(100 * calc.blend)}%.` : `${calc.p.name} averages ${calc.avg.toFixed(1)} ${calc.st.name} a game. The table shows every line.`; }
+      if (calc) { html = maPlayerHtml(calc); facts = maPlayerFacts(calc, A); local = calc.k ? `${calc.p.name} has had ${calc.k}+ ${calc.st.name} in ${calc.ha} of ${calc.all.length} games this season (${maPct(calc.ha, calc.all.length)}%). His average is ${calc.avg.toFixed(1)}, which a Poisson model turns into ${Math.round(100 * calc.model)}%. Taking the lower of the two, the realistic chance is ${Math.round(100 * calc.blend)}%.` : `${calc.p.name} averages ${calc.avg.toFixed(1)} ${calc.st.name} a game. The table shows every line.`; }
     }
     if (!calc && pq.st && pq.st.stat === "cards") {
       await maEnsurePlayers(A);

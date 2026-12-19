@@ -24,7 +24,7 @@ function facts(b) {
   for (const f of b.fixtures || []) {
     if (Date.parse(f.time) < now) continue;
     const fx = `${f.home.name} v ${f.away.name} (${f.compName || f.comp}, ${new Date(f.time).toUTCString().slice(0, 22)} UTC, ref ${f.referee || "TBC"})`;
-    for (const p of f.players || []) rows.push([low(p.hits, p.n), `${fx}: ${p.player.name} (${p.team.name}) ${p.label} — hit ${p.hits}/${p.n}, streak ${p.streak}, ${p.desc}, ${p.status || ""}`]);
+    for (const p of f.players || []) rows.push([p.real !== undefined ? p.real / 100 : low(p.hits, p.n), `${fx}: ${p.player.name} (${p.team.name}) ${p.label} — hit ${p.hits}/${p.n}${p.real !== undefined ? `, realistic ${Math.round(p.real)}%` : ""}, streak ${p.streak}, ${p.desc}, ${p.status || ""}`]);
     for (const t of f.tips || []) if (!t.small) rows.push([low(t.hits, t.n), `${fx}: ${t.label} (${t.period}, ${t.cat}) — ${t.legs.map((l) => `${l.label} ${l.hits}/${l.n}`).join(", ")}`]);
     for (const c of (f.cm && f.cm.picks) || []) rows.push([c.points / Math.max(c.coverage, 1) * 0.6, `${fx}: Yellow Card Method — ${c.name} (${c.team}) to be carded, booked ${c.booked}/${c.n}, back at decimal ${c.backAt}+, confidence ${c.conf}`]);
     if (f.cm) rows.push([0.2, `${fx}: weather ${f.cm.wx || "?"}; card triage ${f.cm.rating}`]);
@@ -37,12 +37,12 @@ async function ask(q, env, ctx) {
   if (!KEY) return { error: "AI key not set on the helper" };
   const b = await (await fetch(BRIEF, { cf: { cacheTtl: 300 } })).json();
   const prompt = ctx
-    ? `You are DayleeStatCardz, a football betting-stats assistant. The user is looking at ONE match. Answer using ONLY the facts below, which the app calculated from real games. If a percentage is given, lead with it and explain in plain words how it was worked out (real record home/away and combined, the player's average, the Poisson model, the blend). Point out when a line looks too safe to be worth backing and suggest a bolder line from the ladder. Never invent odds, injuries, news or numbers. Under 170 words. End with "Past hit rates, not guarantees. 18+".
+    ? `You are DayleeStatCardz, a football betting-stats assistant. The user is looking at ONE match. Answer using ONLY the facts below, which the app calculated from real games. If a percentage is given, lead with it and explain in plain words how it was worked out (real record home/away and combined, the player's average, the Poisson model, and the realistic chance = the lower of record and model). Point out when a line looks too safe to be worth backing and suggest a bolder line from the ladder. Never invent odds, injuries, news or numbers. Under 170 words. End with "Past hit rates, not guarantees. 18+".
 MATCH FACTS:
 ${ctx}
 
 QUESTION: ${q}`
-    : `You are DayleeStatCardz, a football betting-stats assistant. Answer the user's question using ONLY the facts below (historical hit rates from our data, updated ${b.generatedAt}). Never invent odds, injuries, news or numbers. If the facts don't cover it, say so. Be direct and specific: name the bet, the record (e.g. 9/10) and why it's strong. Under 160 words. End with "Past hit rates, not guarantees. 18+".
+    : `You are DayleeStatCardz, a football betting-stats assistant. Answer the user's question using ONLY the facts below (historical hit rates from our data, updated ${b.generatedAt}). Never invent odds, injuries, news or numbers. If the facts don't cover it, say so. Be direct and specific: name the bet, the record (e.g. 9/10), its realistic % and why it's strong. Rank by realistic %, not raw hit rate (raw rates run ~20 points high). Under 160 words. End with "Past hit rates, not guarantees. 18+".
 FACTS:
 ${facts(b)}
 
