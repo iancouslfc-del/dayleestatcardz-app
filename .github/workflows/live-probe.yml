@@ -1,0 +1,16 @@
+name: Live probe
+on: { workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - env: { PITCHAPI_KEY: "${{ secrets.PITCHAPI_KEY }}" }
+        run: node scripts/live-probe.mjs
+      - run: |
+          cd out-live && git init -q -b liveprobe && git config user.name bot && git config user.email actions@users.noreply.github.com
+          git add live.txt && git commit -qm probe && git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" liveprobe

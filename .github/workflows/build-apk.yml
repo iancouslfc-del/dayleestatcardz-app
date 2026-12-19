@@ -11,6 +11,7 @@ on:
       - ".github/workflows/diagnose.yml"
       - ".github/workflows/ui-check.yml"
       - ".github/workflows/backtest.yml"
+      - ".github/workflows/live-probe.yml"
       - "helper/**"
       - "**.md"
   workflow_dispatch: {}
