@@ -101,6 +101,88 @@ function lvPlayers(f, s) {
   return out;
 }
 
+// ---------- BETS TO PLACE: the research's picks, fixed at kick-off, then tracked live ----------
+// Player picks use the backtested Realistic %; team tips use the cautious low end of their record.
+function lvRecsNow(f) {
+  const recs = [];
+  for (const p of f.players || []) {
+    if (p.real === undefined || p.real < 70) continue;
+    recs.push({ k: "p|" + p.player.id + "|" + p.stat + "|" + p.line, kind: "player", label: p.label, who: p.player.name, team: p.team && p.team.name, pid: p.player.id, stat: p.stat, line: p.line, pre: p.real, rec: `${p.hits}/${p.n}`, status: p.status || "" });
+  }
+  for (const t of f.tips || []) {
+    if (t.small || !t.fam || t.fam === "min") continue;
+    const pre = 100 * hpWilsonLow(t.hits, t.n); if (pre < 65) continue;
+    const pr = typeof tipPrice === "function" ? tipPrice(f, t) : null;
+    recs.push({ k: `t|${t.cat}|${t.period}|${t.label}`, kind: "team", label: t.label, who: `${PERIOD_SHORT[t.period] || t.period} · ${t.cat}`, cat: t.cat, period: t.period, fam: t.fam, subj: t.subj, dir: t.dir, line: t.line, pre, rec: `${t.hits}/${t.n}`, price: pr });
+  }
+  // one bet per player (their strongest line), best first
+  const seen = new Set();
+  return recs.sort((a, b) => b.pre - a.pre).filter((r) => { const id = r.kind === "player" ? r.pid : r.k; if (seen.has(id)) return false; seen.add(id); return true; }).slice(0, 6);
+}
+// Frozen at kick-off so the live screen tracks what was recommended, not what happened to land.
+function lvRecs(f) {
+  const key = "dsc:recs:" + f.id, ko = Date.parse(f.time);
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(key) || "null"); } catch {}
+  if (Date.now() < ko) { const now = lvRecsNow(f); try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), recs: now })); } catch {} return { recs: now, frozen: false }; }
+  if (saved && saved.recs && saved.recs.length) return { recs: saved.recs, frozen: true, at: saved.at };
+  return { recs: lvRecsNow(f), frozen: false };
+}
+// Live state of one recommended bet: landed / lost / still running with a live chance.
+function lvRecState(f, s, r) {
+  const left = lvLeft(s), over = left.over || s.status === "finished";
+  if (r.kind === "player") {
+    const lp = (s.players || []).find((x) => x.id === r.pid);
+    const cur = lp ? (lp.s[r.stat] ?? 0) : 0;
+    if (cur > r.line) return { st: "won", cur };
+    const fp = (f.players || []).find((p) => p.player.id === r.pid && p.stat === r.stat);
+    const avg = fp && fp.ladA && fp.ladA.n ? fp.ladA.avg : null;
+    const on = !!lp && lp.off == null;
+    if (!lp && over) return { st: "void", cur, why: "didn't play — bookies usually void this" };
+    if (over || (lp && lp.off != null)) return { st: "lost", cur, why: over ? "full time" : "subbed off" };
+    if (!lp) return { st: "wait", cur, why: "not on yet" };
+    const p = avg === null ? null : lvPois(avg * (left.h1 * 47 + left.h2 * 49) / 90, r.line + 0.5 - cur);
+    return { st: "run", cur, p, need: r.line + 0.5 - cur, on };
+  }
+  // team tip
+  const per = r.period, src = per === "H1" ? s.h1 : per === "H2" ? s.h2 : s.ft;
+  const gH1 = () => { const g = [0, 0]; for (const e of s.events || []) if (/goal/.test(e.type) && e.side !== null && (e.minute || 0) <= 45) g[e.side]++; return g; };
+  const pair = r.cat === "goals" ? (per === "FT" ? s.score : per === "H1" ? (/1H/.test(s.period) ? s.score : gH1()) : /2H|FT/.test(s.period) ? [s.score[0] - gH1()[0], s.score[1] - gH1()[1]] : null) : src && src[r.cat];
+  if (!pair) return { st: "wait", why: per === "H2" && !/2H/.test(s.period) ? "2nd half" : "no live stat yet" };
+  const cur = r.fam === "total" ? pair[0] + pair[1] : pair[r.subj === "home" ? 0 : 1];
+  const ended = over || (per === "H1" && !/1H/.test(s.period));
+  const isOver = r.dir !== "under";
+  if (isOver && cur > r.line) return { st: "won", cur };
+  if (!isOver && cur > r.line) return { st: "lost", cur, why: "too many" };
+  if (ended) return isOver ? { st: "lost", cur, why: "time up" } : { st: "won", cur };
+  const pr = lvPriors(f, r.cat);
+  if (!pr) return { st: "run", cur, p: null };
+  const w = r.fam === "total" ? "tot" : r.subj === "home" ? "home" : "away";
+  const lam = per === "H1" ? pr.H1[w] * left.h1 : per === "H2" ? pr.H2[w] * (/2H/.test(s.period) ? left.h2 : 1) : pr.H1[w] * left.h1 + pr.H2[w] * left.h2;
+  const pOver = lvPois(lam, r.line + 0.5 - cur);
+  return { st: "run", cur, p: isOver ? pOver : 1 - pOver, need: isOver ? r.line + 0.5 - cur : null };
+}
+const lvMinPrice = (pct) => (pct > 0 ? (100 / pct).toFixed(2) : "—");
+function lvRecRow(r, state, i) {
+  const badge = !state ? `<b>${Math.round(r.pre)}%</b>` : state.st === "won" ? `<b class="ok-t">✓ Won</b>` : state.st === "lost" ? `<b class="bad-t">✗</b>` : state.st === "void" ? `<b class="dim">Void</b>` : state.p != null ? lvPct(state.p) : `<b class="dim">…</b>`;
+  const sub = !state ? `${esc(r.kind === "player" ? r.team || "" : r.who)} · record ${r.rec} · take it at <b>${lvMinPrice(r.pre)}</b> or bigger${r.price && r.price.b365 ? ` · bet365 ${r.price.b365.toFixed(2)}` : ""}`
+    : state.st === "won" ? `landed${state.cur != null ? ` · ${state.cur} so far` : ""}` : state.st === "lost" ? `lost · ${esc(state.why || "")}` : state.st === "void" ? esc(state.why) : state.st === "wait" ? esc(state.why || "waiting") : `${state.cur} so far${state.need ? ` · needs ${state.need} more` : ""}`;
+  return `<div class="lv-sig${i === 0 ? " best" : ""}"><div><b>${i === 0 ? "★ " : ""}${r.kind === "player" ? esc(r.who) + " · " : ""}${esc(r.label)}</b><span>${sub}</span></div>${badge}</div>`;
+}
+function lvRecsHtml(f, s) {
+  const { recs, frozen } = lvRecs(f);
+  if (!recs.length) return `<div class="lv-sub">Bets to place</div><div class="dim small" style="padding:6px 0">No pick at 70%+ in the research for this match.</div>`;
+  const states = s ? recs.map((r) => lvRecState(f, s, r)) : null;
+  const won = states ? states.filter((x) => x.st === "won").length : 0, lost = states ? states.filter((x) => x.st === "lost").length : 0;
+  return `<div class="lv-sub">${s ? `Bets placed before kick-off · ${won} won · ${lost} lost · ${recs.length - won - lost} running` : "Bets to place · ★ = best bet"}</div>
+    ${recs.map((r, i) => lvRecRow(r, states && states[i], i)).join("")}
+    ${!s ? `<div class="dim small" style="margin-top:6px">% = realistic chance (backtested). "Take it at" = the lowest price worth backing. These are saved at kick-off and tracked live.</div>` : !frozen ? `<div class="dim small" style="margin-top:6px">Picks rebuilt from today's research (this phone didn't see them before kick-off).</div>` : ""}`;
+}
+// The one in-play bet worth looking at now: strongest live chance that still has a decent price.
+function lvBestNow(sig) {
+  const c = sig.filter((x) => x.p >= 0.7 && x.p <= 0.9);
+  return c.length ? c[0] : null;
+}
+
 // ---------- rendering ----------
 const lvPct = (p) => `<b style="color:${colorOf({ pct: 100 * p, n: 10 })}">${Math.round(100 * p)}%</b>`;
 function lvStatLine(s) {
@@ -116,7 +198,7 @@ function lvClock(s) {
 }
 function lvSignalRows(sig, max) {
   if (!sig.length) return `<div class="dim small" style="padding:6px 0">No line at 70%+ right now.</div>`;
-  return sig.slice(0, max).map((x) => `<div class="lv-sig"><div><b>${esc(x.label.replace(/^./, (c) => c.toUpperCase()))}</b><span>${x.need != null ? `needs ${x.need} more · ~${x.exp.toFixed(1)} expected in the time left` : `${x.cur} so far · room for ${x.room} more`}</span></div>${lvPct(x.p)}</div>`).join("");
+  return sig.slice(0, max).map((x) => `<div class="lv-sig"><div><b>${esc(x.label.replace(/^./, (c) => c.toUpperCase()))}</b><span>${x.need != null ? `needs ${x.need} more · ~${x.exp.toFixed(1)} expected in the time left` : (x.room > 0 ? `${x.cur} so far · room for ${x.room} more` : `${x.cur} so far · no more allowed`)}</span></div>${lvPct(x.p)}</div>`).join("");
 }
 function lvPlayerRows(rows) {
   if (!rows.length) return "";
@@ -127,13 +209,13 @@ function lvPlayerRows(rows) {
 }
 function lvCard(f, full) {
   const e = LV.snaps.get(f.id), s = e && e.s;
-  const sig = s ? lvSignals(f, s) : [], pl = s ? lvPlayers(f, s) : [];
+  const sig = s ? lvSignals(f, s) : [];
   return `<div class="card lv-card">
     <a class="lv-top" href="#/match/${f.comp}/${f.id}">${crest(f.home)}<b>${esc(f.home.name)}</b><span class="lv-score">${s ? `${s.score[0]} – ${s.score[1]}` : "v"}</span><b>${esc(f.away.name)}</b>${crest(f.away)}</a>
     <div class="lv-meta">${lvClock(s)}<span class="dim">${esc(f.compName || f.comp)}</span>${s && s.stale ? `<span class="warn-t">feed delayed</span>` : ""}${e && e.err && !s ? `<span class="warn-t">${esc(e.err)}</span>` : ""}</div>
     ${s ? lvStatLine(s) : `<div class="dim small">Loading the live feed…</div>`}
-    ${s ? `<div class="lv-sub">Live chances</div>${lvSignalRows(sig, full ? 12 : 3)}` : ""}
-    ${s && full ? lvPlayerRows(pl) : s && pl.some((r) => r.need > 0 && r.on) ? `<div class="dim small" style="margin-top:6px">${pl.filter((r) => r.need <= 0).length}/${pl.length} research player bets landed so far</div>` : ""}
+    ${lvRecsHtml(f, s)}
+    ${s && !lvLeft(s).over ? (() => { const b = lvBestNow(sig); return `<div class="lv-sub">Best bet now (in-play)</div>${b ? `<div class="lv-sig now"><div><b>${esc(b.label.replace(/^./, (c) => c.toUpperCase()))}</b><span>${b.need != null ? `needs ${b.need} more` : `no more than ${b.room} more`} · back it at <b>${lvMinPrice(100 * b.p)}</b> or bigger</span></div>${lvPct(b.p)}</div>` : `<div class="dim small" style="padding:6px 0">Nothing between 70% and 90% right now.</div>`}${full && sig.length > 1 ? `<div class="lv-sub">Other live chances</div>${lvSignalRows(sig.filter((x) => x !== b), 10)}` : ""}`; })() : ""}
   </div>`;
 }
 
@@ -156,7 +238,7 @@ function lvRender() {
       <p>Live chance = what's already happened plus what these teams normally do in the time left. We tested this on 150 finished matches at half-time: the teams' usual rates predicted the rest of the game better than a hot or cold start did.</p>
       <p class="dim small">Refreshes every 30 s${LV.lastPoll ? ` · last ${new Date(LV.lastPoll).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : ""}. Real in-play odds aren't free anywhere, so check the price in your bookie's app.</p></div>
     ${live.length ? live.map((f) => lvCard(f, false)).join("") : `<div class="card empty"><b>Nothing live right now</b><p class="dim">Matches from your competitions appear here at kick-off.</p></div>`}
-    ${soon.length ? `<div class="section-h">Kicking off soon</div>` + soon.slice(0, 8).map((f) => `<a class="card lv-soon" href="#/match/${f.comp}/${f.id}">${crest(f.home)}<b>${esc(f.home.name)} v ${esc(f.away.name)}</b><span>${kickoff(f.time)}</span></a>`).join("") : ""}`;
+    ${soon.length ? `<div class="section-h">Kicking off soon</div>` + soon.slice(0, 8).map((f) => { const r = lvRecs(f).recs[0]; return `<a class="card lv-soon" href="#/match/${f.comp}/${f.id}">${crest(f.home)}<div><b>${esc(f.home.name)} v ${esc(f.away.name)}</b>${r ? `<small>★ ${r.kind === "player" ? esc(r.who) + " · " : ""}${esc(r.label)} · ${Math.round(r.pre)}% · take at ${lvMinPrice(r.pre)}+</small>` : ""}</div><span>${kickoff(f.time)}</span></a>`; }).join("") : ""}`;
   window.scrollTo(0, y);
 }
 
@@ -165,7 +247,10 @@ function lvMatchPanel() {
   const el = document.getElementById("mLive"); if (!el || !S.analysis) return;
   const id = S.analysis.fixture.id, f = BR.data && (BR.data.fixtures || []).find((x) => x.id === id);
   const fx = S.analysis.fixture;
-  if (!lvIsLive({ time: fx.time })) { el.innerHTML = ""; return; }
+  if (!lvIsLive({ time: fx.time })) {
+    el.innerHTML = f && Date.parse(fx.time) > Date.now() ? `<div class="card lv-card">${lvRecsHtml(f, null)}</div>` : "";
+    return;
+  }
   const ff = f || lvFixtureFromAnalysis(S.analysis);
   el.innerHTML = lvCard(ff, true);
   if (!LV.snaps.has(id)) lvPoll([id]).then(() => lvMatchPanel());
