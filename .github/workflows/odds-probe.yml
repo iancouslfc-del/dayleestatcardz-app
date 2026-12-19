@@ -9,7 +9,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - env: { ODDSPAPI: "${{ secrets.ODDSPAPI }}" }
+      - env: { ODDSPAPI: "${{ secrets.ODDSPAPI || secrets.ODDS || secrets.ODDSAPI || secrets.ODDSPAPI_KEY || secrets.ODDS_PAPI || secrets.ODDS_API_KEY || secrets.ODDSPAPIKEY || secrets.ODDS_API }}" }
         run: node scripts/odds-probe.mjs
       - run: |
           cd out-probe && git init -q -b oddsprobe && git config user.name bot && git config user.email actions@users.noreply.github.com
