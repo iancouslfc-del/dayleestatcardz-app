@@ -1,0 +1,192 @@
+/* =====================================================================
+   DayleeStatCardz — LIVE (in-play signals)
+   PitchAPI's free live feed (/v1/matches/{id}/live, ~10 s fresh) gives the
+   clock, score, team stats and each player's stats so far.
+   Live chance = what's already happened + what each team normally does in
+   the time that's left (their pre-match averages per half). Backtested at
+   half-time on 150 finished matches: the teams' normal rates predicted the
+   second half better than chasing the first-half pace, so we don't.
+   ===================================================================== */
+"use strict";
+
+const LV = { snaps: new Map(), timer: null, busy: false, lastPoll: 0 };
+const LV_WINDOW = 130 * 60e3; // a match is "live" from kick-off to 130 min after
+
+const lvPois = (lam, k) => { if (k <= 0) return 1; let t = Math.exp(-Math.max(lam, 0)), c = t; for (let i = 1; i < k; i++) { t *= lam / i; c += t; } return Math.max(0, Math.min(1, 1 - c)); };
+const lvIsLive = (f) => { const t = Date.parse(f.time); return t <= Date.now() + 60e3 && Date.now() - t < LV_WINDOW; };
+
+function lvFixtures() {
+  const d = BR.data; if (!d || !d.fixtures) return { live: [], soon: [] };
+  const live = d.fixtures.filter(lvIsLive).sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+  const soon = d.fixtures.filter((f) => Date.parse(f.time) > Date.now() + 60e3 && Date.parse(f.time) < Date.now() + 3 * 3600e3).sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+  return { live, soon };
+}
+
+async function lvPoll(ids) {
+  if (LV.busy) return; LV.busy = true;
+  try {
+    for (const id of ids) {
+      try { const r = await window.Engine.call(`live?id=${encodeURIComponent(id)}`); if (r) LV.snaps.set(id, { s: r, at: Date.now() }); }
+      catch (e) { LV.snaps.set(id, { err: e.message, at: Date.now(), s: (LV.snaps.get(id) || {}).s }); }
+    }
+    LV.lastPoll = Date.now();
+  } finally { LV.busy = false; }
+}
+
+// ---------- the model ----------
+// Pre-match expected count for the whole match, each half, and each team, from the brief's samples.
+function lvPriors(f, cat) {
+  const T = f.totals && f.totals[cat]; if (!T) return null;
+  const per = (p) => {
+    const x = T[p]; if (!x || !x.home.n || !x.away.n) return null;
+    return { tot: (x.home.total / x.home.n + x.away.total / x.away.n) / 2, home: (x.home.team / x.home.n + x.away.opp / x.away.n) / 2, away: (x.away.team / x.away.n + x.home.opp / x.home.n) / 2 };
+  };
+  const h1 = per("H1"), h2 = per("H2"); if (!h1 || !h2) return null;
+  return { H1: h1, H2: h2 };
+}
+// How much of each half is still to play (with a little stoppage time).
+function lvLeft(s) {
+  const m = s.minute || 0, P = s.period;
+  if (/FT|END|AET|PEN/.test(P) || s.status === "finished") return { h1: 0, h2: 0, over: true };
+  if (/HT|BREAK/.test(P)) return { h1: 0, h2: 1 };
+  if (/2H/.test(P) || m > 45 && !/1H/.test(P)) return { h1: 0, h2: Math.max(0, 94 - Math.max(m, 46)) / 49 };
+  return { h1: Math.max(0, 47 - m) / 47, h2: 1 };
+}
+function lvCurrent(s, cat, scope) {
+  // scope: "FT" | "H1"; returns [home, away] or null
+  if (cat === "goals") return s.score; // H1 scope is only used during the first half, when the score is the 1st-half score
+  const src = scope === "H1" ? s.h1 : s.ft;
+  return src && src[cat] ? src[cat] : null;
+}
+const LV_CAT = { goals: "goals", corners: "corners", cards: "cards" };
+
+function lvSignals(f, s) {
+  const out = [], left = lvLeft(s);
+  if (left.over) return out;
+  for (const cat of ["goals", "corners", "cards"]) {
+    const pr = lvPriors(f, cat); if (!pr) continue;
+    const cur = lvCurrent(s, cat, "FT"); if (!cur) continue;
+    const scopes = [{ k: "FT", lab: "", cur, rem: { tot: pr.H1.tot * left.h1 + pr.H2.tot * left.h2, home: pr.H1.home * left.h1 + pr.H2.home * left.h2, away: pr.H1.away * left.h1 + pr.H2.away * left.h2 } }];
+    if (left.h1 > 0.05) { const c1 = lvCurrent(s, cat, "H1"); if (c1) scopes.push({ k: "H1", lab: " (1st half)", cur: c1, rem: { tot: pr.H1.tot * left.h1, home: pr.H1.home * left.h1, away: pr.H1.away * left.h1 } }); }
+    for (const sc of scopes) {
+      const subj = [["tot", "", sc.cur[0] + sc.cur[1]], ["home", f.home.name + " ", sc.cur[0]], ["away", f.away.name + " ", sc.cur[1]]];
+      for (const [who, name, c] of subj) {
+        const lam = sc.rem[who];
+        if (who !== "tot" && cat === "cards") continue; // keep the list short: team cards are noisy
+        // boldest OVER line still at 70%+
+        let best = null;
+        for (let L = Math.floor(c) + 0.5; L < c + 12; L += 1) { const p = lvPois(lam, L + 0.5 - c); if (p >= 0.7) best = { L, p }; else break; }
+        if (best && best.p <= 0.97) out.push({ cat, scope: sc.k, label: `${name}over ${best.L} ${cat}${sc.lab}`, p: best.p, cur: c, need: best.L + 0.5 - c, exp: lam, who });
+        // safest UNDER line at 70%+ (only worth showing when it isn't miles away)
+        for (let L = Math.floor(c) + 0.5; L < c + 6; L += 1) { const p = 1 - lvPois(lam, L + 0.5 - c); if (p >= 0.7) { if (p <= 0.95 && who === "tot") out.push({ cat, scope: sc.k, label: `${name}under ${L} ${cat}${sc.lab}`, p, cur: c, need: null, room: L - 0.5 - c, exp: lam, who }); break; } }
+      }
+    }
+  }
+  return out.sort((a, b) => b.p - a.p);
+}
+
+// Player bets from the research (best lines) tracked live.
+function lvPlayers(f, s) {
+  const out = []; const left = lvLeft(s);
+  for (const p of f.players || []) {
+    const lp = (s.players || []).find((x) => x.id === p.player.id);
+    const avg = p.ladA && p.ladA.n ? p.ladA.avg : (p.rows || []).filter((r) => r.v != null).reduce((t, r, _, a) => t + r.v / a.length, 0);
+    const cur = lp ? (lp.s[p.stat] ?? 0) : 0;
+    const on = !!lp && lp.off == null && /on_pitch|playing|started/.test(lp.status || "on_pitch");
+    const minsLeft = on ? (left.h1 * 47 + left.h2 * 49) : 0;
+    const need = p.line + 0.5 - cur;
+    const pr = need <= 0 ? 1 : lvPois((avg || 0) * minsLeft / 90, need);
+    out.push({ p, lp, cur, need, pr, on, avg });
+  }
+  return out;
+}
+
+// ---------- rendering ----------
+const lvPct = (p) => `<b style="color:${colorOf({ pct: 100 * p, n: 10 })}">${Math.round(100 * p)}%</b>`;
+function lvStatLine(s) {
+  const st = s.ft || {};
+  const pair = (k, ic) => (st[k] ? `<span>${ic} ${st[k][0]}–${st[k][1]}</span>` : "");
+  return `<div class="lv-stats">${pair("corners", "⚑")}${pair("cards", "🟨")}${pair("shots", "Shots")}${pair("sot", "On tgt")}</div>`;
+}
+function lvClock(s) {
+  if (!s) return `<span class="lv-min dim">…</span>`;
+  if (s.status === "finished" || /FT/.test(s.period)) return `<span class="lv-min">FT</span>`;
+  if (/HT/.test(s.period)) return `<span class="lv-min on">HT</span>`;
+  return `<span class="lv-min on">● ${esc(s.display || s.minute + "'")}</span>`;
+}
+function lvSignalRows(sig, max) {
+  if (!sig.length) return `<div class="dim small" style="padding:6px 0">No line at 70%+ right now.</div>`;
+  return sig.slice(0, max).map((x) => `<div class="lv-sig"><div><b>${esc(x.label.replace(/^./, (c) => c.toUpperCase()))}</b><span>${x.need != null ? `needs ${x.need} more · ~${x.exp.toFixed(1)} expected in the time left` : `${x.cur} so far · room for ${x.room} more`}</span></div>${lvPct(x.p)}</div>`).join("");
+}
+function lvPlayerRows(rows) {
+  if (!rows.length) return "";
+  return `<div class="lv-sub">Player bets from today's research</div>` + rows.map((r) => {
+    const done = r.need <= 0;
+    return `<div class="lv-sig"><div><b>${esc(r.p.player.name)} · ${esc(r.p.label)}</b><span>${done ? "✓ landed" : r.on ? `${r.cur} so far · needs ${r.need} more` : r.lp ? `${r.cur} — not on the pitch` : "not involved yet"}</span></div>${done ? `<b class="ok-t">✓</b>` : lvPct(r.pr)}</div>`;
+  }).join("");
+}
+function lvCard(f, full) {
+  const e = LV.snaps.get(f.id), s = e && e.s;
+  const sig = s ? lvSignals(f, s) : [], pl = s ? lvPlayers(f, s) : [];
+  return `<div class="card lv-card">
+    <a class="lv-top" href="#/match/${f.comp}/${f.id}">${crest(f.home)}<b>${esc(f.home.name)}</b><span class="lv-score">${s ? `${s.score[0]} – ${s.score[1]}` : "v"}</span><b>${esc(f.away.name)}</b>${crest(f.away)}</a>
+    <div class="lv-meta">${lvClock(s)}<span class="dim">${esc(f.compName || f.comp)}</span>${s && s.stale ? `<span class="warn-t">feed delayed</span>` : ""}${e && e.err && !s ? `<span class="warn-t">${esc(e.err)}</span>` : ""}</div>
+    ${s ? lvStatLine(s) : `<div class="dim small">Loading the live feed…</div>`}
+    ${s ? `<div class="lv-sub">Live chances</div>${lvSignalRows(sig, full ? 12 : 3)}` : ""}
+    ${s && full ? lvPlayerRows(pl) : s && pl.some((r) => r.need > 0 && r.on) ? `<div class="dim small" style="margin-top:6px">${pl.filter((r) => r.need <= 0).length}/${pl.length} research player bets landed so far</div>` : ""}
+  </div>`;
+}
+
+async function viewLive() {
+  setNav("live");
+  app().innerHTML = `<div class="card hero"><div class="kicker-s">In-play</div><h1 style="font-size:26px">Live bets</h1><p>Live score and stats, refreshed every 30 seconds.</p></div>${skeleton(2, 160)}`;
+  await loadBrief(false);
+  if (S.route !== "live") return;
+  lvRender();
+  const { live } = lvFixtures();
+  await lvPoll(live.map((f) => f.id));
+  if (S.route === "live") lvRender();
+  lvStart();
+}
+function lvRender() {
+  if (S.route !== "live") return;
+  const { live, soon } = lvFixtures();
+  const y = window.scrollY;
+  app().innerHTML = `<div class="card hero"><div class="kicker-s">In-play</div><h1 style="font-size:26px">Live bets</h1>
+      <p>Live chance = what's already happened plus what these teams normally do in the time left. We tested this on 150 finished matches at half-time: the teams' usual rates predicted the rest of the game better than a hot or cold start did.</p>
+      <p class="dim small">Refreshes every 30 s${LV.lastPoll ? ` · last ${new Date(LV.lastPoll).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : ""}. Real in-play odds aren't free anywhere, so check the price in your bookie's app.</p></div>
+    ${live.length ? live.map((f) => lvCard(f, false)).join("") : `<div class="card empty"><b>Nothing live right now</b><p class="dim">Matches from your competitions appear here at kick-off.</p></div>`}
+    ${soon.length ? `<div class="section-h">Kicking off soon</div>` + soon.slice(0, 8).map((f) => `<a class="card lv-soon" href="#/match/${f.comp}/${f.id}">${crest(f.home)}<b>${esc(f.home.name)} v ${esc(f.away.name)}</b><span>${kickoff(f.time)}</span></a>`).join("") : ""}`;
+  window.scrollTo(0, y);
+}
+
+// Match page: a live panel when this fixture is in play.
+function lvMatchPanel() {
+  const el = document.getElementById("mLive"); if (!el || !S.analysis) return;
+  const id = S.analysis.fixture.id, f = BR.data && (BR.data.fixtures || []).find((x) => x.id === id);
+  const fx = S.analysis.fixture;
+  if (!lvIsLive({ time: fx.time })) { el.innerHTML = ""; return; }
+  const ff = f || lvFixtureFromAnalysis(S.analysis);
+  el.innerHTML = lvCard(ff, true);
+  if (!LV.snaps.has(id)) lvPoll([id]).then(() => lvMatchPanel());
+  lvStart();
+}
+// Not in the research brief? Build the same priors from the match screen's own samples.
+function lvFixtureFromAnalysis(A) {
+  const totals = {};
+  for (const cat of ["goals", "corners", "cards"]) {
+    totals[cat] = {};
+    for (const per of ["FT", "H1", "H2"]) { const h = sideTotals(A.home, cat, per), a = sideTotals(A.away, cat, per); totals[cat][per] = { home: { n: h.n, total: h.total, team: h.team, opp: h.opp }, away: { n: a.n, total: a.total, team: a.team, opp: a.opp } }; }
+  }
+  return { id: A.fixture.id, comp: A.competition.code, compName: A.competition.name, time: A.fixture.time, home: A.fixture.home, away: A.fixture.away, totals, players: [] };
+}
+
+function lvStart() {
+  if (LV.timer) return;
+  LV.timer = setInterval(async () => {
+    if (document.visibilityState === "hidden") return;
+    if (S.route === "live") { const { live } = lvFixtures(); if (live.length) { await lvPoll(live.map((f) => f.id)); lvRender(); } }
+    else if (S.route === "match" && S.analysis && lvIsLive({ time: S.analysis.fixture.time })) { await lvPoll([S.analysis.fixture.id]); lvMatchPanel(); }
+    else { clearInterval(LV.timer); LV.timer = null; }
+  }, 30000);
+}

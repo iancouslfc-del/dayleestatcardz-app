@@ -447,6 +447,7 @@ function renderMatch() {
     <div class="r"><span class="ic">${ICON.home}</span><div><b>${esc(f.home.name)}</b>Last <span class="n ${nH < 10 ? "low" : ""}">${nH}</span> ${comb ? "matches · any venue" : "HOME matches"}${why(A.home)}</div></div>
     <div class="r"><span class="ic">${ICON.plane}</span><div><b>${esc(f.away.name)}</b>Last <span class="n ${nA < 10 ? "low" : ""}">${nA}</span> ${comb ? "matches · any venue" : "AWAY matches"}${why(A.away)}</div></div>
   </div>
+  <div id="mLive"></div>
   <div id="mAsk"></div>
   <div class="tabs">
     <div class="tabbar">${Object.keys(TAB_NAMES).map((t) => `<button class="${S.tab === t && S.period !== "TIPS" ? "active" : ""}" data-action="tab" data-tab="${t}">${TAB_NAMES[t]}</button>`).join("")}</div>
@@ -456,6 +457,7 @@ function renderMatch() {
   renderMatchBody();
   if (typeof fillRefWatch === "function") fillRefWatch(A);
   if (typeof matchAskBox === "function") matchAskBox();
+  if (typeof lvMatchPanel === "function") lvMatchPanel();
 }
 
 function renderMatchBody() {
@@ -933,6 +935,7 @@ function route() {
   if (parts[0] === "search") { S.route = "search"; return typeof viewAsk === "function" ? viewAsk() : viewSearch(); }
   if (parts[0] === "brief" && typeof viewBrief === "function") { S.route = "brief"; return viewBrief(); }
   if (parts[0] === "method" && parts[1] && parts[2] && typeof viewMethod === "function") { S.route = "method"; return viewMethod(parts[1], parts[2], parts[3] ? decodeURIComponent(parts[3]) : null); }
+  if (parts[0] === "live" && typeof viewLive === "function") { S.route = "live"; return viewLive(); }
   if (parts[0] === "hot" && typeof viewHot === "function") { S.route = "hot"; return viewHot(); }
   if (parts[0] === "slate" && typeof viewSlate === "function") { S.route = "slate"; return viewSlate(); }
   if (parts[0] === "cardlog" && typeof viewCardLog === "function") { S.route = "cardlog"; return viewCardLog(); }

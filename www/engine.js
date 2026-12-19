@@ -439,6 +439,40 @@ function parseStats(stats) {
   return out;
 }
 
+// ---------- Live snapshot (/v1/matches/{id}/live, refreshed by PitchAPI every ~10 s) ----------
+const T_SHOTS = { exact: /^total_?shots$/i, loose: /^shots?$|total shots/i };
+const T_SOT = { exact: /^shots?_?on_?target$/i, loose: /on target/i };
+function liveTeamStats(items) {
+  if (!Array.isArray(items) || !items.length) return null;
+  const pair = (t) => { const it = findItem(items, t); if (!it) return null; const h = num(it.home), a = num(it.away); return isInt(h) && isInt(a) ? [h, a] : null; };
+  const y = pair(T_YELLOW), r = pair(T_RED) || (y ? [0, 0] : null);
+  return { corners: pair(T_CORNERS), yellow: y, red: r, cards: y ? [y[0] + r[0], y[1] + r[1]] : null, shots: pair(T_SHOTS), sot: pair(T_SOT), fouls: pair(T_FOULS) };
+}
+function parseLive(d) {
+  if (!d) return null;
+  const c = d.clock || {}, minute = Number(c.minute) || 0;
+  const per = String(c.period || "").toUpperCase();
+  const out = {
+    id: d.match_id, live: !!d.live, status: String(d.status || "").toLowerCase(), period: per, minute, added: Number(c.added) || 0, display: c.display || (minute ? minute + "'" : ""),
+    score: [num(d.score_home) || 0, num(d.score_away) || 0], home: d.home_team, away: d.away_team,
+    ft: liveTeamStats(d.stats), h1: liveTeamStats(d.stats_halves && d.stats_halves.first), h2: liveTeamStats(d.stats_halves && d.stats_halves.second),
+    events: (d.events || []).map((e) => ({ type: String(e.type || "").toLowerCase(), minute: e.minute, added: e.added, side: e.team_id === d.home_team?.id ? 0 : e.team_id === d.away_team?.id ? 1 : null, player: e.player && e.player.name, detail: e.detail })),
+    players: [], at: d.fetched_at, age: d.age_seconds, stale: !!d.stale,
+  };
+  for (const [side, key] of [[0, "home"], [1, "away"]]) {
+    const L = d.lineups && d.lineups[key]; if (!L) continue;
+    for (const p of [...(L.starters || []), ...(L.subs || [])]) {
+      if (!p.stats && p.status === "bench") continue;
+      const on = p.subbed_on_minute != null ? Number(p.subbed_on_minute) : (L.starters || []).includes(p) ? 0 : null;
+      if (on === null) continue;
+      const off = p.subbed_off_minute != null ? Number(p.subbed_off_minute) : p.red_card_minute != null ? Number(p.red_card_minute) : null;
+      const line = slimPlayerLine({ stats: [{ stats: p.stats || [] }] });
+      out.players.push({ id: p.player_id, name: p.name, side, pos: p.position_id, status: p.status, on, off, mins: Math.max(0, (off ?? minute) - on), s: line.s });
+    }
+  }
+  return out;
+}
+
 function evType(e) { return norm(e.event_type || e.type).replace(/ /g, ""); }
 
 function parseEvents(events, homeId, awayId, ft) {
@@ -727,6 +761,11 @@ async function call(path) {
     if (!ID_RE.test(id)) throw new ApiError(400, "BAD_ID", "Invalid match id.");
     return fixtureLineups(id, keys);
   }
+  if (route === "live") {
+    const id = q.get("id") || "";
+    if (!ID_RE.test(id)) throw new ApiError(400, "BAD_ID", "Invalid match id.");
+    return cached(`pitch:live:${id}`, 12, async () => parseLive(await pitch(`/v1/matches/${id}/live`, keys)));
+  }
   if (route === "sources") return sources(keys);
   if (route === "raw") {
     const id = q.get("id") || "", part = q.get("part") || "stats";
@@ -744,5 +783,5 @@ function setLeagueOverride(code, leagueId) {
   mem.delete("pitch:resolved");
 }
 
-window.Engine = { call, refresh, setLeagueOverride, COMPETITIONS, fetchText: (url, headers) => rawGet(url, { Accept: "application/json", ...(headers || {}) }), _test: { parseStats, parseEvents, nameSim, crossCheck } };
+window.Engine = { call, refresh, setLeagueOverride, COMPETITIONS, fetchText: (url, headers) => rawGet(url, { Accept: "application/json", ...(headers || {}) }), _test: { parseLive, parseStats, parseEvents, nameSim, crossCheck } };
 })();

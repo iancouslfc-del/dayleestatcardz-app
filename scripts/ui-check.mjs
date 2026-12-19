@@ -50,6 +50,12 @@ if (methodHref) {
   await shot("05-match-cards", match, 10000);
   const summary = await page.evaluate(() => ({ ref: document.querySelector("#refWatch")?.innerText.slice(0, 400), answer: document.querySelector(".cm-answer")?.innerText }));
   say("referee watch:", JSON.stringify(summary.ref));
+  // LIVE screen
+  await shot("13-live", "#/live", 30000);
+  const lv = await page.evaluate(() => ({ cards: document.querySelectorAll(".lv-card").length, text: document.querySelector("#app")?.innerText.slice(0, 1500), snaps: [...LV.snaps.values()].map((e) => e.err || (e.s && `${e.s.display} ${e.s.score} corners ${JSON.stringify(e.s.ft && e.s.ft.corners)} cards ${JSON.stringify(e.s.ft && e.s.ft.cards)} players ${e.s.players.length}`)) }));
+  say("live:", JSON.stringify(lv));
+  const liveHref = await page.evaluate(() => document.querySelector(".lv-card a.lv-top")?.getAttribute("href"));
+  if (liveHref) { await shot("14-live-match", liveHref, 40000); say("live panel:", JSON.stringify(await page.evaluate(() => document.querySelector("#mLive")?.innerText.slice(0, 1200)))); }
   // Players tab with ladders
   await page.evaluate(() => document.querySelector("[data-action=tab][data-tab=players]")?.click());
   await page.waitForTimeout(35000);
