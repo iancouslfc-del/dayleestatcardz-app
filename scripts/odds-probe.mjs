@@ -30,6 +30,4 @@ if (f) {
   }
   say("top-level keys:", Object.keys(od.j || {}).join(","));
 }
-const acct = await get("/account");
-say("account:", acct.t.slice(0, 400));
 fs.mkdirSync("out-probe", { recursive: true }); fs.writeFileSync("out-probe/odds.txt", out.join("\n"));
