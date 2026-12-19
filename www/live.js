@@ -113,7 +113,7 @@ function lvRecsNow(f) {
     if (t.small || !t.fam || t.fam === "min") continue;
     const pre = 100 * hpWilsonLow(t.hits, t.n); if (pre < 65) continue;
     const pr = typeof tipPrice === "function" ? tipPrice(f, t) : null;
-    recs.push({ k: `t|${t.cat}|${t.period}|${t.label}`, kind: "team", label: t.label, who: `${PERIOD_SHORT[t.period] || t.period} · ${t.cat}`, cat: t.cat, period: t.period, fam: t.fam, subj: t.subj, dir: t.dir, line: t.line, pre, rec: `${t.hits}/${t.n}`, price: pr });
+    recs.push({ k: `t|${t.cat}|${t.period}|${t.label}`, kind: "team", label: t.label + (t.period === "H1" ? " (1st half)" : t.period === "H2" ? " (2nd half)" : ""), who: `${PERIOD_SHORT[t.period] || t.period} · ${t.cat}`, cat: t.cat, period: t.period, fam: t.fam, subj: t.subj, dir: t.dir, line: t.line, pre, rec: `${t.hits}/${t.n}`, price: pr });
   }
   // one bet per player (their strongest line), best first
   const seen = new Set();
