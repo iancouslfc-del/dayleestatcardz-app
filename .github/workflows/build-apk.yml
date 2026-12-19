@@ -12,6 +12,7 @@ on:
       - ".github/workflows/ui-check.yml"
       - ".github/workflows/backtest.yml"
       - ".github/workflows/live-probe.yml"
+      - ".github/workflows/odds-probe.yml"
       - "helper/**"
       - "**.md"
   workflow_dispatch: {}

@@ -1,0 +1,16 @@
+name: Odds probe
+on: { workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - env: { ODDSPAPI: "${{ secrets.ODDSPAPI }}" }
+        run: node scripts/odds-probe.mjs
+      - run: |
+          cd out-probe && git init -q -b oddsprobe && git config user.name bot && git config user.email actions@users.noreply.github.com
+          git add odds.txt && git commit -qm probe && git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" oddsprobe
