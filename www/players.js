@@ -270,6 +270,7 @@ function propCard(p, opts = {}) {
       <div><span class="lbl">Hit rate · ${esc(p.desc)}</span><div class="pc-big"><b style="color:${colorOf({ pct: p.pct, n: p.n })}">${Math.round(p.pct)}%</b><span>${p.hits} of ${p.n} games</span></div></div>
       <div class="r"><span class="lbl">Current streak</span><div class="pc-big"><b>${p.streak}</b><span>in a row</span></div></div>
     </div>
+    ${typeof propPrice === "function" ? propPriceHtml(propPrice(oddsFixture(p.key.split("|")[0]), p.player.name, p.stat, p.line + 0.5), p.real ?? p.pct).replace('class="px-row"', 'class="px-row pc-px"') : ""}
     ${p.real !== undefined ? `<div class="pc-real"><span class="lbl">Realistic chance</span><b style="color:${colorOf({ pct: p.real, n: 10 })}">${Math.round(p.real)}%</b><span class="dim small">${p.real < PL_MIN_RATE ? "too risky on its own — see the ladder" : "record + model, backtested"}</span></div>` : ""}
     <div class="pc-str"><span class="lbl">Trend strength</span>${strengthBar(p.score)}${p.below ? `<span class="dim small">Below ${PL_MIN_RATE}%</span>` : p.small ? `<span class="warn-t small">Small sample</span>` : ""}</div>
     ${ladderHtml(p)}
@@ -297,8 +298,11 @@ function ladderHtml(p) {
   const cell = (h, n) => (n ? `<b style="color:${colorOf({ pct: (100 * h) / n, n })}">${Math.round((100 * h) / n)}%</b><span>${h}/${n}</span>` : `<span class="dim">—</span>`);
   const nm = (l) => (p.stat === "goals" && l === 0.5 ? "Anytime" : `${l + 0.5}+`);
   const R = (l, i) => { const r = C.n ? Math.min((C.hits[i] || 0) / C.n, plPoisAtLeast(C.avg || 0, l + 0.5)) * 100 : null; return r === null ? `<span class="dim">—</span>` : `<b style="color:${colorOf({ pct: r, n: 10 })}">${Math.round(r)}%</b>`; };
-  return `<div class="pc-lad"><div class="lh"><span>${esc(def ? def.short || def.name : "")}</span><span>Home / away</span><span>Combined</span><span>Realistic</span></div>
-    ${L.slice(0, last + 1).map((l, i) => `<button class="lr${l === p.line ? " on" : ""}" data-action="plLine" data-key="${esc(p.key)}" data-line="${l}"><span class="ln">${nm(l)}</span><span class="c">${cell(V.hits[i] || 0, V.n)}</span><span class="c">${cell(C.hits[i] || 0, C.n)}</span><span class="c">${R(l, i)}</span></button>`).join("")}
+  const fx = typeof oddsFixture === "function" ? oddsFixture(p.key.split("|")[0]) : null;
+  const O = (l) => { const pr = fx ? propPrice(fx, p.player.name, p.stat, l + 0.5) : null; return pr ? `<b class="odd">${pr.price.toFixed(2)}</b>` : `<span class="dim">—</span>`; };
+  const hasOdds = fx && L.some((l) => propPrice(fx, p.player.name, p.stat, l + 0.5));
+  return `<div class="pc-lad${hasOdds ? " w-odds" : ""}"><div class="lh"><span>${esc(def ? def.short || def.name : "")}</span><span>Home / away</span><span>Combined</span><span>Realistic</span>${hasOdds ? "<span>Odds</span>" : ""}</div>
+    ${L.slice(0, last + 1).map((l, i) => `<button class="lr${l === p.line ? " on" : ""}" data-action="plLine" data-key="${esc(p.key)}" data-line="${l}"><span class="ln">${nm(l)}</span><span class="c">${cell(V.hits[i] || 0, V.n)}</span><span class="c">${cell(C.hits[i] || 0, C.n)}</span><span class="c">${R(l, i)}</span>${hasOdds ? `<span class="c">${O(l)}</span>` : ""}</button>`).join("")}
     <div class="dim small lf">Home / away = ${esc(p.venueDesc || "venue games")} · Combined = ${esc(p.allDesc || "all games")} this season · ${PL_MIN_MIN}+ mins${C.avg ? ` · average ${(+C.avg).toFixed(1)}` : ""}. <b>Realistic</b> = the lower of his combined record and a model from his average — tested on 2,130 past bets, it's the figure that matched what really happened. Tap a line to see it game by game.</div></div>`;
 }
 function propAtLine(p, line) {

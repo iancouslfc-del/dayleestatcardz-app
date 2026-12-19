@@ -31,8 +31,8 @@ export async function addOdds(brief, store, log) {
     if (r.status !== 200) throw new Error(`OddsPapi HTTP ${r.status}`);
     return r.json();
   };
-  if (KEY && store["odds:day"] !== today && hourUK >= 7) {
-    store["odds:day"] = today;
+  if (KEY && store["odds:day2"] !== today && hourUK >= 7) {
+    store["odds:day2"] = today;
     try {
       // the day's strongest fixtures in the next 30 hours that aren't priced yet
       const soon = brief.fixtures.filter((f) => TOURN[f.comp] && !saved[f.id] && Date.parse(f.time) > Date.now() && Date.parse(f.time) < Date.now() + 30 * 3600e3);
@@ -56,10 +56,11 @@ export async function addOdds(brief, store, log) {
       pick.sort((a, b) => strength(b.f) - strength(a.f));
       for (const { f, m } of pick) {
         if (used >= DAILY_BUDGET) break;
-        const d = await get(`/odds?fixtureId=${m.fixtureId}&bookmakers=bet365,pinnacle`);
+        const d = await get(`/odds?fixtureId=${m.fixtureId}&bookmakers=bet365,pinnacle,paddypower`);
         if (!d || !d.bookmakerOdds) continue;
-        saved[f.id] = { ko: f.time, at: new Date().toISOString(), b365: flatten(d.bookmakerOdds.bet365, store), pin: flatten(d.bookmakerOdds.pinnacle, store) };
-        log(`odds: ${f.home.name} v ${f.away.name} — bet365 ${Object.keys(saved[f.id].b365).length} prices, Pinnacle ${Object.keys(saved[f.id].pin).length}`);
+        const b = flatten(d.bookmakerOdds.bet365, store), pn = flatten(d.bookmakerOdds.pinnacle, store), pp = flatten(d.bookmakerOdds.paddypower, store);
+        saved[f.id] = { ko: f.time, at: new Date().toISOString(), b365: b.t, pin: pn.t, pp: pp.t, pl: mergePlayers({ bet365: b.p, paddypower: pp.p, pinnacle: pn.p }) };
+        log(`odds: ${f.home.name} v ${f.away.name} — bet365 ${Object.keys(b.t).length} team prices + ${Object.keys(b.p).length} players, Paddy Power ${Object.keys(pp.t).length} + ${Object.keys(pp.p).length} players, Pinnacle ${Object.keys(pn.t).length}`);
       }
     } catch (e) { brief.errors.push("Odds: " + e.message); log("odds: " + e.message); }
     log(`odds: ${used} OddsPapi requests used today`);
@@ -69,18 +70,48 @@ export async function addOdds(brief, store, log) {
 }
 
 // Market ids follow a pattern but we don't hard-code them: the market list (1 request, refreshed monthly)
-// tells us what each id is. Until it's loaded, the known goal-total ids are used.
+// tells us what each id is.
+// Team keys:   "<stat>|<type>|<FT|H1|H2>|<line>|<Over|Under|Yes|No>"   stat: score | corners | bookings | goal_attempts | saves
+// Player keys: pl[playerName][stat][k] = price for "k or more"   stat: shots sot tackles fouls cards saves goals assists
+const PSTAT = { players_shots: "shots", players_shots_on_goal: "sot", players_tackles: "tackles", players_fouls: "fouls", players_bookings: "cards", players_saves: "saves", players_goals: "goals", players_assists: "assists" };
 function flatten(bk, store) {
-  const out = {};
-  if (!bk || !bk.markets) return out;
-  const M = JSON.parse(store["odds:markets"] || "{}");
+  const t = {}, p = {};
+  if (!bk || !bk.markets) return { t, p };
+  const M = JSON.parse(store["odds:markets2"] || "{}");
   for (const [mid, mk] of Object.entries(bk.markets)) {
     const def = M[mid]; if (!def) continue;
+    const per = PER[def.p] || (def.p === "result" ? "FT" : null); if (!per) continue;
     for (const [oid, o] of Object.entries(mk.outcomes || {})) {
-      const pr = o.players && o.players["0"]; if (!pr || pr.active === false || !pr.price) continue;
       const on = (def.o || {})[oid]; if (!on) continue;
-      out[`${def.s}|${def.t}|${PER[def.p] || def.p}|${def.h}|${on}`] = pr.price;
+      for (const [plid, pr] of Object.entries(o.players || {})) {
+        if (!pr || pr.active === false || !pr.price) continue;
+        if (!def.pp) {
+          if (plid !== "0") continue;
+          const type = def.t.replace(/-(corners|bookings|shots|saves|red-cards|yellow-cards)/, "");
+          const k = `${def.s}|${type}|${per}|${def.h}|${on}`;
+          if (per === "FT" && def.p === "result" && t[k]) continue; // prefer the plain full-time market
+          t[k] = pr.price;
+        } else {
+          const st = PSTAT[def.s]; if (!st || per !== "FT" || !pr.playerName) continue;
+          let k = null;
+          if (/^\d+\+$/.test(on)) k = parseInt(on, 10);
+          else if (on === "Over") k = Math.round(Number(def.h) + 0.5);
+          else if (on === "Yes" && /anytime|foulscommitted|cards/.test(def.t)) k = 1;
+          if (!k) continue;
+          const nm = pr.playerName.includes(",") ? pr.playerName.split(",").map((x) => x.trim()).reverse().join(" ") : pr.playerName;
+          ((p[nm] ||= {})[st] ||= {})[k] = pr.price;
+        }
+      }
     }
+  }
+  return { t, p };
+}
+// best price per player line across bookmakers, remembering which bookie
+function mergePlayers(books) {
+  const out = {};
+  for (const [bk, p] of Object.entries(books)) for (const [nm, stats] of Object.entries(p || {})) for (const [st, ks] of Object.entries(stats)) for (const [k, price] of Object.entries(ks)) {
+    const cur = ((out[nm] ||= {})[st] ||= {})[k];
+    if (!cur || price > cur[0]) out[nm][st][k] = [price, bk === "bet365" ? "b365" : bk === "paddypower" ? "pp" : "pin"];
   }
   return out;
 }
@@ -89,7 +120,7 @@ export async function ensureMarkets(store, log) {
   const KEY = process.env.ODDSPAPI;
   if (!KEY) return;
   const age = Date.now() - Number(store["odds:marketsAt"] || 0);
-  if (store["odds:markets"] && age < 30 * 86400e3) return;
+  if (store["odds:markets2"] && age < 30 * 86400e3) return;
   try {
     await sleep(1300);
     const r = await fetch(`${BASE}/markets?sportId=10&apiKey=${KEY}`);
@@ -97,11 +128,13 @@ export async function ensureMarkets(store, log) {
     const list = await r.json();
     const M = {};
     for (const m of Array.isArray(list) ? list : list.markets || []) {
-      if (m.playerProp) continue;
-      if (!/^(totals|teamtotals-team1|teamtotals-team2|bothteamsscore|1x2)$/.test(m.marketType || "")) continue;
-      M[m.marketId] = { s: m.statType, t: m.marketType, p: m.period, h: m.handicap, o: Object.fromEntries((m.outcomes || []).map((o) => [o.outcomeId, o.outcomeName])) };
+      const mt = m.marketType || "";
+      const keep = m.playerProp ? !!PSTAT[m.statType] && /^(players|playertotals)-/.test(mt)
+        : /^(totals|teamtotals-team1|teamtotals-team2|bothteamsscore|1x2)(-|$)|^(totals|teamtotals)-(corners|bookings|shots|saves|yellow-cards|red-cards)/.test(mt) && /^(score|corners|bookings|goal_attempts|saves|yellow_cards|red_cards)$/.test(m.statType || "");
+      if (!keep) continue;
+      M[m.marketId] = { s: m.statType, t: mt, p: m.period, h: m.handicap, pp: !!m.playerProp, o: Object.fromEntries((m.outcomes || []).map((o) => [o.outcomeId, o.outcomeName])) };
     }
-    store["odds:markets"] = JSON.stringify(M); store["odds:marketsAt"] = String(Date.now());
+    store["odds:markets2"] = JSON.stringify(M); store["odds:marketsAt"] = String(Date.now()); delete store["odds:markets"];
     const stats = {}; for (const v of Object.values(M)) stats[v.s] = (stats[v.s] || 0) + 1;
     log(`odds: market list loaded — ${Object.keys(M).length} markets (${Object.entries(stats).map(([k, v]) => `${k} ${v}`).join(", ")})`);
   } catch (e) { log("odds: market list " + e.message); }

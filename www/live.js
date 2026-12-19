@@ -107,13 +107,14 @@ function lvRecsNow(f) {
   const recs = [];
   for (const p of f.players || []) {
     if (p.real === undefined || p.real < 70) continue;
-    recs.push({ k: "p|" + p.player.id + "|" + p.stat + "|" + p.line, kind: "player", label: p.label, who: p.player.name, team: p.team && p.team.name, pid: p.player.id, stat: p.stat, line: p.line, pre: p.real, rec: `${p.hits}/${p.n}`, status: p.status || "" });
+    const pr = typeof propPrice === "function" ? propPrice(f, p.player.name, p.stat, p.line + 0.5) : null;
+    recs.push({ k: "p|" + p.player.id + "|" + p.stat + "|" + p.line, kind: "player", label: p.label, who: p.player.name, team: p.team && p.team.name, pid: p.player.id, stat: p.stat, line: p.line, pre: p.real, rec: `${p.hits}/${p.n}`, status: p.status || "", odds: pr ? { price: pr.price, bk: pr.bk } : null });
   }
   for (const t of f.tips || []) {
     if (t.small || !t.fam || t.fam === "min") continue;
     const pre = 100 * hpWilsonLow(t.hits, t.n); if (pre < 65) continue;
     const pr = typeof tipPrice === "function" ? tipPrice(f, t) : null;
-    recs.push({ k: `t|${t.cat}|${t.period}|${t.label}`, kind: "team", label: t.label + (t.period === "H1" ? " (1st half)" : t.period === "H2" ? " (2nd half)" : ""), who: `${PERIOD_SHORT[t.period] || t.period} · ${t.cat}`, cat: t.cat, period: t.period, fam: t.fam, subj: t.subj, dir: t.dir, line: t.line, pre, rec: `${t.hits}/${t.n}`, price: pr });
+    recs.push({ odds: pr ? { price: pr.b365 || pr.pin, bk: pr.b365 ? "bet365" : "Pinnacle" } : null, k: `t|${t.cat}|${t.period}|${t.label}`, kind: "team", label: t.label + (t.period === "H1" ? " (1st half)" : t.period === "H2" ? " (2nd half)" : ""), who: `${PERIOD_SHORT[t.period] || t.period} · ${t.cat}`, cat: t.cat, period: t.period, fam: t.fam, subj: t.subj, dir: t.dir, line: t.line, pre, rec: `${t.hits}/${t.n}`, price: pr });
   }
   // one bet per player (their strongest line), best first
   const seen = new Set();
@@ -164,7 +165,7 @@ function lvRecState(f, s, r) {
 const lvMinPrice = (pct) => (pct > 0 ? (100 / pct).toFixed(2) : "—");
 function lvRecRow(r, state, i) {
   const badge = !state ? `<b>${Math.round(r.pre)}%</b>` : state.st === "won" ? `<b class="ok-t">✓ Won</b>` : state.st === "lost" ? `<b class="bad-t">✗</b>` : state.st === "void" ? `<b class="dim">Void</b>` : state.p != null ? lvPct(state.p) : `<b class="dim">…</b>`;
-  const sub = !state ? `${esc(r.kind === "player" ? r.team || "" : r.who)} · record ${r.rec} · take it at <b>${lvMinPrice(r.pre)}</b> or bigger${r.price && r.price.b365 ? ` · bet365 ${r.price.b365.toFixed(2)}` : ""}`
+  const sub = !state ? `${esc(r.kind === "player" ? r.team || "" : r.who)} · record ${r.rec} · take it at <b>${lvMinPrice(r.pre)}</b>+${r.odds && r.odds.price ? ` · <b class="${r.odds.price >= 100 / r.pre ? "ok-t" : "warn-t"}">${esc(r.odds.bk)} ${r.odds.price.toFixed(2)}${r.odds.price >= 100 / r.pre ? " ✓ value" : " too short"}</b>` : ""}`
     : state.st === "won" ? `landed${state.cur != null ? ` · ${state.cur} so far` : ""}` : state.st === "lost" ? `lost · ${esc(state.why || "")}` : state.st === "void" ? esc(state.why) : state.st === "wait" ? esc(state.why || "waiting") : `${state.cur} so far${state.need ? ` · needs ${state.need} more` : ""}`;
   return `<div class="lv-sig${i === 0 ? " best" : ""}"><div><b>${i === 0 ? "★ " : ""}${r.kind === "player" ? esc(r.who) + " · " : ""}${esc(r.label)}</b><span>${sub}</span></div>${badge}</div>`;
 }

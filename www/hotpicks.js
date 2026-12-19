@@ -37,6 +37,35 @@ function tipPrice(f, t) {
   }
   return null;
 }
+// ---------- Real player-prop prices (bet365 / Paddy Power / Pinnacle, best one wins) ----------
+const BK_NAME = { b365: "bet365", pp: "Paddy Power", pin: "Pinnacle" };
+const pnorm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
+function oddsFixture(fid) { return typeof BR !== "undefined" && BR.data ? (BR.data.fixtures || []).find((x) => x.id === fid) : null; }
+function oddsPlayer(f, name) {
+  if (!f || !f.odds || !f.odds.pl) return null;
+  const P = f.odds.pl, n = pnorm(name);
+  if (P[name]) return P[name];
+  let best = null;
+  for (const [k, v] of Object.entries(P)) {
+    const m = pnorm(k);
+    if (m === n) return v;
+    const a = n.split(" "), b = m.split(" ");
+    if (a[a.length - 1] === b[b.length - 1] && (a[0][0] === b[0][0] || a.length === 1 || b.length === 1)) best = v;
+  }
+  return best;
+}
+// price for "k or more" of stat for this player, or null → { price, bk, chance }
+function propPrice(f, name, stat, k) {
+  const pl = oddsPlayer(f, name); const e = pl && pl[stat] && pl[stat][k];
+  return e ? { price: e[0], bk: BK_NAME[e[1]] || e[1], chance: 1 / e[0] } : null;
+}
+// "bet365 2.10 · Value ✓" against our realistic % (0–100)
+function propPriceHtml(pr, realPct) {
+  if (!pr) return "";
+  const edge = realPct / 100 - pr.chance;
+  return `<div class="px-row"><span>${esc(pr.bk)} <b>${pr.price.toFixed(2)}</b></span><span>Bookie's chance <b>${Math.round(100 * pr.chance)}%</b></span>${edge > 0.03 ? `<span class="px-val">Value ✓ ours ${Math.round(realPct)}%</span>` : `<span class="px-no">No edge (ours ${Math.round(realPct)}%)</span>`}</div>`;
+}
+
 // Our cautious chance (low end of the record's range) vs the bookies' chance.
 function priceHtml(pr, hits, n) {
   if (!pr) return "";
@@ -56,6 +85,7 @@ function hotPicks(d) {
       const avg = vals.length ? vals.reduce((a, r) => a + r.v, 0) / vals.length : null;
       out.push({ key: "p|" + p.key, type: "player", f, fx, title: p.label, who: p.player.name, sub: p.team.name, player: p.player, team: p.team,
         hits: p.hits, n: p.n, streak: p.streak, heat: p.real !== undefined ? Math.round(p.real) : hpHeat(p.hits, p.n), avg, line: p.line, desc: p.desc, status: p.status,
+        pprice: propPrice(f, p.player.name, p.stat, p.line + 0.5), real: p.real,
         chips: vals.slice(0, 10).map((r) => ({ v: r.v, hit: !!r.hit })), link: `#/match/${f.comp}/${f.id}`, tab: "players" });
     }
     for (const t of f.tips || []) {
@@ -101,11 +131,58 @@ function hpCard(p, i) {
     <a class="hp-top" href="${p.link}" data-action="hpOpen" data-tab="${p.tab || ""}">${crest(p.f.home)}${crest(p.f.away)}<span>${esc(p.fx)}</span><em>${ko}</em></a>
     <a class="hp-main" href="${p.link}" data-action="hpOpen" data-tab="${p.tab || ""}">${face}<div><b>${esc(p.title)}</b><span>${esc(p.type === "team" ? p.sub : p.who + " · " + p.sub)}</span></div>${right}</a>
     <div class="hp-chips">${chips}<span class="hp-n">${p.hits}/${p.n}</span></div>
-    ${p.type === "team" ? priceHtml(p.price, p.hits, p.n) : ""}
+    ${p.type === "team" ? priceHtml(p.price, p.hits, p.n) : p.type === "player" && p.pprice ? propPriceHtml(p.pprice, p.real ?? p.heat) : ""}
     <button class="hp-why" data-action="hpWhy" data-i="${i}">${ai ? "✦ AI: why it's hot" : "Why it's hot"} ›</button>
     <div class="hp-why-t" hidden>${esc(ai || hpWhy(p))}</div>
   </div>`;
 }
+
+// ---------- ACCA builder: real prices multiplied, honest combined chance ----------
+const ACCA = { legs: 3, ai: null, busy: false };
+function accaLegs(picks, n) {
+  const cand = [];
+  for (const p of picks) {
+    if (Date.parse(p.f.time) < Date.now()) continue; // pre-match only
+    let price = null, bk = null, chance = null;
+    if (p.type === "player" && p.pprice && p.real !== undefined) { price = p.pprice.price; bk = p.pprice.bk; chance = p.real / 100; }
+    else if (p.type === "team" && p.price) { price = p.price.b365 || p.price.pin; bk = p.price.b365 ? "bet365" : "Pinnacle"; chance = hpWilsonLow(p.hits, p.n); }
+    if (!price || !chance || chance < 0.7 || price < 1.15) continue;
+    cand.push({ p, price, bk, chance, ev: chance * price });
+  }
+  cand.sort((a, b) => b.ev - a.ev || b.chance - a.chance);
+  const used = new Set(), legs = [];
+  for (const c of cand) { if (used.has(c.p.f.id)) continue; used.add(c.p.f.id); legs.push(c); if (legs.length >= n) break; }
+  return legs;
+}
+function accaHtml(picks) {
+  const legs = accaLegs(picks, ACCA.legs);
+  if (legs.length < 2) return `<div class="card acca"><div class="hp-h"><b>✦ ACCA builder</b></div><p class="dim small">Not enough priced bets at 70%+ yet. Real prices arrive with the morning research run.</p></div>`;
+  const price = legs.reduce((t, l) => t * l.price, 1), chance = legs.reduce((t, l) => t * l.chance, 1), ev = price * chance;
+  return `<div class="card acca"><div class="hp-h"><b>✦ ACCA builder · ${legs.length} legs</b><span class="acca-n">${[2, 3, 4, 5].map((k) => `<button class="${ACCA.legs === k ? "on" : ""}" data-action="accaN" data-n="${k}">${k}</button>`).join("")}</span></div>
+    ${legs.map((l) => `<a class="acca-leg" href="${l.p.link}" data-action="hpOpen" data-tab="${l.p.tab || ""}"><div><b>${esc(l.p.type === "player" ? `${l.p.who} · ${l.p.title}` : l.p.title)}</b><span>${esc(l.p.fx)} · ${kickoff(l.p.f.time)}</span></div><div class="acca-r"><b>${l.price.toFixed(2)}</b><span>${esc(l.bk)} · ${Math.round(100 * l.chance)}%</span></div></a>`).join("")}
+    <div class="acca-tot"><div><span>ACCA price</span><b>${price.toFixed(2)}</b></div><div><span>Our chance all land</span><b>${Math.round(100 * chance)}%</b></div><div><span>Bookie's chance</span><b>${Math.round(100 / price)}%</b></div></div>
+    <div class="acca-verdict ${ev > 1.03 ? "ok" : "no"}">${ev > 1.03 ? `Value ✓ — on our numbers £10 returns £${(10 * price).toFixed(2)} about ${Math.round(100 * chance)}% of the time` : "No edge — the bookies' price is shorter than our chance justifies"}</div>
+    <button class="hp-why" data-action="accaAi">✦ Ask AI to explain this ACCA ›</button>
+    <div class="hp-why-t" id="accaAi" ${ACCA.ai ? "" : "hidden"}>${esc(ACCA.ai || "")}</div>
+    <p class="dim small">Prices from the morning research (OddsPapi: bet365 / Paddy Power / Pinnacle) — check your bookie, they move. Legs treated as independent (one per match). Past rates, not guarantees · 18+</p></div>`;
+}
+async function accaAi(picks) {
+  if (ACCA.busy) return; ACCA.busy = true;
+  const el = document.getElementById("accaAi"); if (el) { el.hidden = false; el.textContent = "Thinking…"; }
+  const legs = accaLegs(picks, ACCA.legs);
+  const price = legs.reduce((t, l) => t * l.price, 1), chance = legs.reduce((t, l) => t * l.chance, 1);
+  const ctx = `ACCA of ${legs.length} legs (one per match). Combined bookmaker price ${price.toFixed(2)}; our combined chance ${Math.round(100 * chance)}%; bookie's implied ${Math.round(100 / price)}%.\n` + legs.map((l, i) => `Leg ${i + 1}: ${l.p.fx} — ${l.p.type === "player" ? l.p.who + " " : ""}${l.p.title}. Price ${l.price.toFixed(2)} (${l.bk}). Record ${l.p.hits}/${l.p.n}. Our chance ${Math.round(100 * l.chance)}% (${l.p.type === "player" ? "backtested realistic %" : "cautious low end of the record"}).`).join("\n");
+  let txt = null;
+  try { const r = await window.Engine.fetchText(`${aiUrl()}/ask?q=${encodeURIComponent("Explain this ACCA: why each leg is in, the weakest leg, and whether the price is worth it.")}&ctx=${encodeURIComponent(ctx)}`); const j = r.status === 200 ? JSON.parse(r.body) : null; if (j && j.answer && j.answer.length > 80) txt = "✦ AI: " + j.answer; } catch {}
+  if (!txt) { const weak = legs.reduce((a, b) => (b.chance < a.chance ? b : a), legs[0]); txt = `${legs.length} legs at ${price.toFixed(2)}. Our chance they all land is ${Math.round(100 * chance)}% vs the bookies' ${Math.round(100 / price)}%. Weakest leg: ${weak.p.type === "player" ? weak.p.who + " " : ""}${weak.p.title} (${Math.round(100 * weak.chance)}%). Past hit rates, not guarantees. 18+`; }
+  ACCA.ai = txt; ACCA.busy = false;
+  const e2 = document.getElementById("accaAi"); if (e2) { e2.hidden = false; e2.textContent = txt; }
+}
+document.addEventListener("click", (ev) => {
+  const a = ev.target.closest("[data-action='accaN']"), b = ev.target.closest("[data-action='accaAi']");
+  if (a) { ACCA.legs = +a.dataset.n; ACCA.ai = null; const box = a.closest(".acca"); if (box && BR.data) box.outerHTML = accaHtml(hotPicks(BR.data)); }
+  if (b && BR.data) accaAi(hotPicks(BR.data));
+});
 
 // ---------- Home strip ----------
 async function hotStrip() {
@@ -122,7 +199,7 @@ async function hotStrip() {
     <div class="hp-filters">${[["all", "All"], ["player", "Players"], ["team", "Teams"], ["card", "Cards"]].map(([k, l]) => `<button class="${HP.filter === k ? "on" : ""}" data-action="hpFilter" data-f="${k}">${l}</button>`).join("")}</div>
     <div class="hp-row">${show.map((p) => hpCard(p, picks.indexOf(p))).join("") || `<p class="muted small">No picks in this group right now.</p>`}</div>
     ${ai ? `<div class="hp-ai"><span>✦ AI · what looks hot</span><p>${esc(ai)}</p></div>` : ""}
-    <a class="hp-ask" href="#/search">Ask about today's bets ›</a></div>`;
+    <a class="hp-ask" href="#/search">Ask about today's bets ›</a></div>${accaHtml(picks)}`;
 }
 const CMH = { list: [] };
 // "All": interleave the best of each kind so one type can't take every slot.
@@ -147,6 +224,7 @@ async function viewHot() {
   app().innerHTML = `<a class="back" href="#/">${ICON.back} Home</a>
     <div class="card hero"><div class="kicker-s">Find your next bet</div><h1 style="font-size:26px">Hottest picks</h1><p>Ranked by heat — the hit rate's low end, so long, consistent records beat short lucky runs. Updated ${updatedTxt(d)}.</p></div>
     ${d.ai && d.ai.summary ? `<div class="card hp-ai big"><span>✦ AI · what looks hot today</span><p>${esc(d.ai.summary)}</p><small class="dim">Written by AI from the stats below — check the numbers.</small></div>` : ""}
+    ${accaHtml(picks)}
     <div class="hp-filters wide">${[["all", "All"], ["player", "Players"], ["team", "Teams"], ["card", "Cards"]].map(([k, l]) => `<button class="${HP.filter === k ? "on" : ""}" data-action="hpFilter" data-f="${k}">${l}</button>`).join("")}</div>
     <div class="hp-grid">${list.slice(0, 60).map((p) => hpCard(p, picks.indexOf(p))).join("")}</div>
     <div class="note card small">Historical hit rates, not predictions. "min" = the smallest decimal price that is still value at the low end of the hit rate. 18+ · BeGambleAware.org</div>`;
